@@ -1,69 +1,49 @@
-import type { EnvironmentConfig, RsbuildPlugin } from '@rsbuild/core'
-import type { VitePWAOptions } from '@unplugin-pwa/core'
+import type { RsbuildPlugin } from '@rsbuild/core'
+import type { VitePWAStrategy } from '@unplugin-pwa/core';
 import type { RsbuildPWAPluginContext } from '../rsbuild-context.ts'
 import { preparePWAContextDefaults } from '../helpers.ts'
-import { createRsbuildPWAContext } from '../rsbuild-context.ts'
+import type { SWType } from '@vite-pwa/workbox-build/types';
 
-function isClientEnvironment(config: EnvironmentConfig): boolean {
-  const target = config.output?.target
-  return target === undefined || target === 'web'
-}
-
-function detectServerEnvironment(environments: Record<string, EnvironmentConfig> | undefined): boolean {
-  if (!environments) {
-    return false
-  }
-  const entries = Object.values(environments)
-  if (entries.length <= 1) {
-    return false
-  }
-  return entries.some(env => !isClientEnvironment(env))
-}
-
-export function VitePWA(userOptions: Partial<VitePWAOptions> = {}): RsbuildPlugin {
-  let ctx: RsbuildPWAPluginContext<any, any>
-  let clientEnvName: string | undefined
+export function MainPlugin<
+  UserStrategy extends VitePWAStrategy,
+  T extends SWType
+>(ctx: RsbuildPWAPluginContext<UserStrategy, T>): RsbuildPlugin {
   let initialized = false
 
   return {
     name: 'vite-pwa:rsbuild',
     enforce: 'pre',
     setup(api) {
-      api.modifyRsbuildConfig((config) => {
-        const hasServerEnv = detectServerEnvironment(config.environments)
-        ctx ??= createRsbuildPWAContext(hasServerEnv, userOptions)
-        ctx!.rootPath = api.context.rootPath
-        return config
-      })
-
-      // todo: move this to another plugin
       api.modifyEnvironmentConfig(async (config, { name }) => {
-        if (!isClientEnvironment(config)) {
+        const target = config.output?.target
+        const isClient = target === undefined || target === 'web'
+        if (!isClient || initialized) {
           return config
         }
-
-        clientEnvName ??= name
-        if (name !== clientEnvName || initialized) {
-          return config
-        }
+        initialized = true
 
         const normalized = api.getNormalizedConfig()
-        const hasServerEnv = detectServerEnvironment(normalized.environments)
-        ctx.envApi = hasServerEnv
+        const targets = Object.values(normalized.environments).map(e => e.output.target)
+
+        ctx.envApi = targets.includes('web') && targets.includes('node')
         ctx.rootPath = api.context.rootPath
         ctx.rsbuildConfig = normalized
 
-        initialized = true
-        const normalizedOutput = normalized.environments[name]?.output ?? normalized.output
-        await preparePWAContextDefaults(true, normalizedOutput, ctx, ctx.rootPath)
+        const output = normalized.environments[name]?.output ?? normalized.output
+        await preparePWAContextDefaults(true, output, ctx, ctx.rootPath)
         return config
       })
 
       // todo: move this to another plugin
-      api.onBeforeStartDevServer(({ server }) => {
-        if (!ctx || !clientEnvName) {
+      api.onBeforeStartDevServer(({ server, environments }) => {
+        const clientEnv = Object.entries(environments).find(
+          ([, env]) => env.config.output.target === 'web',
+        )
+        if (!clientEnv) {
           return
         }
+
+        const [clientEnvName] = clientEnv
         const hotServer = server.environments[clientEnvName]?.hot
         if (!hotServer) {
           return
