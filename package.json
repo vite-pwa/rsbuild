@@ -1,6 +1,6 @@
 {
   "name": "@unplugin-pwa/rsbuild",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "packageManager": "pnpm@12.23.0",
   "description": "Zero-config PWA for Rsbuild",
   "author": "Vite PWA's Team",
