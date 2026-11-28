@@ -11,7 +11,6 @@ export function VitePWA<
   options: Partial<VitePWAOptions<UserStrategy, T>> = {},
 ): RsbuildPlugin[] {
   const ctx = createRsbuildPWAContext(
-    false,
     options,
   )
 

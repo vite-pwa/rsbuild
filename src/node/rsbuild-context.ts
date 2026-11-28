@@ -1,10 +1,12 @@
-import type { NormalizedConfig, RsbuildInstance } from '@rsbuild/core'
+import type { NormalizedConfig, NormalizedEnvironmentConfig, RsbuildInstance } from '@rsbuild/core'
 import type { VitePWAOptions, VitePWAStrategy } from '@unplugin-pwa/core'
 import type { ConfigurePWAOptions, PWAPluginContext } from '@unplugin-pwa/core/context-types'
 import type { SWType } from '@vite-pwa/workbox-build/types'
 import { createPWAContext } from '@unplugin-pwa/core/context'
 import { injectManifestSWAtPublicDir } from './inject-manifest-hook.ts'
 import { pwaAssetsResolver } from './pwa-assets-resolver.ts'
+
+export type Environments = Record<string, NormalizedEnvironmentConfig>
 
 export type ServiceWorkerAssetNormalizer = (
   hook: 'resolveId' | 'load',
@@ -22,6 +24,26 @@ export type RsbuildPWAPluginContext<
   T extends SWType,
 > = PWAPluginContext<'rspack', UserStrategy, T> & {
   /**
+   * Resolves the Rsbuild client environment.
+   */
+  clientEnvName?: string
+  /**
+   * Resolves the Rsbuild environments.
+   * @param environments The Rsbuild environments to resolve.
+   */
+  resolveEnvironments: (environments: Environments) => void
+  /**
+   * Check if the current environment name is a client environment.
+   * @param name The environment name to check.
+   * @returns True if the environment is a client environment, false otherwise.
+   */
+  isClientEnvironment: (name: string) => boolean
+  /**
+   * Check if the current environment has the node (SSR) configured.
+   * @return True if the environment has node configured, false otherwise.
+   */
+  hasServerEnvironment: () => boolean
+  /**
    * The resolved Rsbuild configuration for the client build.
    */
   rsbuildConfig: NormalizedConfig
@@ -38,9 +60,9 @@ export type RsbuildPWAPluginContext<
    */
   configurePWAOptions?: ConfigurePWAOptionsFn
   /**
-   * Whether multi-environment / environment API mode is enabled.
+   * True when both a client (`web`) and a server (`node`) environment are configured.
    */
-  envApi: boolean
+  clientAndServer: boolean
   /**
    * Hook called when resolving the service worker in dev mode.
    */
@@ -51,18 +73,29 @@ export function createRsbuildPWAContext<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
 >(
-  envApi: boolean,
   userOptions: Partial<VitePWAOptions<UserStrategy, T>> = {},
 ): RsbuildPWAPluginContext<UserStrategy, T> {
+  let hasServer = false
   const ctx = Object.assign(
     createPWAContext('rspack', userOptions) as RsbuildPWAPluginContext<UserStrategy, T>,
     {
-      rspackConfig: undefined!,
+      rsbuildConfig: undefined!,
       rootPath: undefined!,
-      envApi,
+      envApi: false,
     },
   )
 
+  ctx.resolveEnvironments = (environments) => {
+    const entries = Object.entries(environments)
+    const client = entries.find(([, env]) => env.output.target === 'web')
+    hasServer = entries.some(([, env]) => env.output.target === 'node')
+
+    ctx.clientEnvName = client?.[0]
+    ctx.clientAndServer = !!client && hasServer
+  }
+
+  ctx.isClientEnvironment = name => ctx.clientEnvName === name
+  ctx.hasServerEnvironment = () => hasServer
   ctx.injectManifestSWAtPublicDir = injectManifestSWAtPublicDir(ctx)
   ctx.customPwaAssetResolver = pwaAssetsResolver(ctx)
 
