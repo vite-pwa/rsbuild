@@ -56,7 +56,7 @@ Zero-config PWA for Rsbuild
 
 ## 📦 Install
 
-> `@vite-pwa/rsbuild` requires Rsbuild 2 and Node 22.14.0 or above.
+> `@vite-pwa/rsbuild` requires Rsbuild 2.3.4 or above and Node 22.14.0 or above.
 
 ```bash
 npm i @vite-pwa/rsbuild -D
