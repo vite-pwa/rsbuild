@@ -56,6 +56,8 @@ Zero-config PWA for Rsbuild
 
 ## 📦 Install
 
+> `@vite-pwa/rsbuild` requires Rsbuild 2 and Node 22.14.0 or above.
+
 ```bash
 npm i @vite-pwa/rsbuild -D
 
@@ -68,7 +70,7 @@ pnpm add @vite-pwa/rsbuild -D
 
 ## 🦄 Usage
 
-Read the [📖 v2.x documentation](https://unplugin-pwa.netlify.app/frameworks/rsbuild) for a complete guide on how to configure and use this plugin.
+Read the [📖 documentation](https://unplugin-pwa.netlify.app/frameworks/rsbuild) for a complete guide on how to configure and use this plugin.
 
 ## 👀 Full config
 
