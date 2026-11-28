@@ -1,0 +1,61 @@
+import type { RspackOptionsNormalized } from '@rspack/core'
+import type { VitePWAOptions, VitePWAStrategy } from '@unplugin-pwa/core'
+import type { ConfigurePWAOptions, PWAPluginContext } from '@unplugin-pwa/core/context-types'
+import type { SWType } from '@vite-pwa/workbox-build/types'
+import { createPWAContext } from '@unplugin-pwa/core/context'
+import { injectManifestSWAtPublicDir } from './inject-manifest-hook'
+import { pwaAssetsResolver } from './pwa-assets-resolver'
+
+export type ServiceWorkerAssetNormalizer = (
+  hook: 'resolveId' | 'load',
+  depType: 'sw' | 'sw-dep',
+  id: string,
+) => [normalizedId: string, assetName: string] // TODO: remove pair we only need an id (every impl. returning the same pair)
+
+export type ConfigurePWAOptionsFn = (
+  forClient: boolean,
+  config: RspackOptionsNormalized,
+) => ConfigurePWAOptions | undefined | Promise<ConfigurePWAOptions | undefined>
+
+export type RsbuildPWAPluginContext<
+  UserStrategy extends VitePWAStrategy,
+  T extends SWType,
+> = PWAPluginContext<'rspack', UserStrategy, T> & {
+  /**
+   * The resolved Rspack configuration for the client build.
+   */
+  rspackConfig: RspackOptionsNormalized
+  /**
+   * This hook will be called when configuring the PWA options in the Rsbuild plugin.
+   */
+  configurePWAOptions?: ConfigurePWAOptionsFn
+  /**
+   * Whether multi-environment / environment API mode is enabled.
+   */
+  envApi: boolean
+  /**
+   * Hook called when resolving the service worker in dev mode.
+   */
+  normalizeDevServiceWorkerId?: ServiceWorkerAssetNormalizer
+}
+
+export function createRsbuildPWAContext<
+  UserStrategy extends VitePWAStrategy,
+  T extends SWType,
+>(
+  envApi: boolean,
+  userOptions: Partial<VitePWAOptions<UserStrategy, T>> = {},
+): RsbuildPWAPluginContext<UserStrategy, T> {
+  const ctx = Object.assign(
+    createPWAContext('rspack', userOptions) as RsbuildPWAPluginContext<UserStrategy, T>,
+    {
+      rspackConfig: undefined!,
+      envApi,
+    },
+  )
+
+  ctx.injectManifestSWAtPublicDir = injectManifestSWAtPublicDir(ctx)
+  ctx.customPwaAssetResolver = pwaAssetsResolver(ctx)
+
+  return ctx
+}
