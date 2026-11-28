@@ -17,6 +17,11 @@
   },
   "bugs": "https://github.com/vite-pwa/rsbuild/issues",
   "keywords": [
+    "react",
+    "pwa",
+    "vue",
+    "preact",
+    "svelte",
     "rsbuild",
     "workbox",
     "pwa",
@@ -26,6 +31,9 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.mjs",
+    "./hmr-entry-point": {
+      "types": "./hmr-entry-point.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "types": "dist/index.d.mts",
@@ -39,7 +47,7 @@
     "build": "tsdown"
   },
   "peerDependencies": {
-    "@rsbuild/core": "^2.0.0",
+    "@rsbuild/core": ">= 2.3.4",
     "@vite-pwa/assets-generator": "^1.0.0 || ^2.0.0",
     "magicast": "^0.5.0",
     "rolldown": "^1.0.0-0"
@@ -69,15 +77,22 @@
     "@playwright/test": "catalog:utils",
     "@rsbuild/core": "catalog:utils",
     "@types/node": "catalog:types",
+    "@types/react": "catalog:react",
     "@vite-pwa/assets-generator": "catalog:pwa",
     "@vitest/coverage-v8": "catalog:test",
     "@vitest/ui": "catalog:test",
     "eslint": "catalog:eslint",
     "eslint-plugin-antfu": "catalog:eslint",
     "playwright-core": "catalog:utils",
+    "preact": "catalog:preact",
     "publint": "catalog:utils",
+    "react": "catalog:react",
+    "rolldown": "catalog:utils",
+    "solid-js": "catalog:solid-js",
+    "svelte": "catalog:svelte",
     "taze": "catalog:utils",
     "tsdown": "catalog:build",
-    "typescript": "catalog:typescript"
+    "typescript": "catalog:typescript",
+    "vue": "catalog:vue"
   }
 }
