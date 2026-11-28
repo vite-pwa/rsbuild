@@ -52,10 +52,10 @@ jobs:
           pr-notes: |
             ## ⚡ Try the latest `{base}@${{ steps.sha.outputs.short }}` build with **pkg-pr-new**:
 
-            <details><summary><b>@vite-pwa/rsbuild</b></summary>
+            <details><summary><b>@unplugin-pwa/rsbuild</b></summary>
 
             ```
-            pnpm add https://pkg.pr.new/@vite-pwa/rsbuild@${{ steps.sha.outputs.short }}
+            pnpm add https://pkg.pr.new/@unplugin-pwa/rsbuild@${{ steps.sha.outputs.short }}
             ```
 
             </details>
