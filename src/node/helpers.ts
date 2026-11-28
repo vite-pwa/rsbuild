@@ -161,7 +161,9 @@ export async function preparePWAStrategy<
   else if (!ctx.devEnvironment && ctx.strategy === 'self-destroy-sw') {
     const data = ctx.resolvedOptions.selfDestroying
     if (data) {
-      const entries = typeof data.swDest === 'string' ? [data.swDest] : data.swDest
+      const entries = typeof data.swDest === 'string'
+        ? [data.swDest]
+        : data.swDest
       const newDestSW: string[] = []
       for (const swDest of entries) {
         const resolvedSwDest = path.dirname(path.resolve(cwd, swDest))
@@ -231,14 +233,21 @@ export async function preparePWAContextDefaults<
 
   ctx.normalizeDevServiceWorkerId ??= (hook, depType, id) => {
     if (depType === 'sw') {
-      return [id.startsWith('/') ? id.slice(1) : id, id]
+      return [
+        id.startsWith('/')
+          ? id.slice(1)
+          : id,
+        id,
+      ]
     }
 
     if (hook === 'load') {
       return [id, id]
     }
 
-    const assetId = id.startsWith('./') ? id.slice(1) : id
+    const assetId = id.startsWith('./')
+      ? id.slice(1)
+      : id
     return [assetId, assetId]
   }
 
@@ -276,4 +285,3 @@ export async function preparePWAContextDefaults<
     prepareSwNames(ctx)
   }
 }
-

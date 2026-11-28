@@ -40,7 +40,9 @@ function prepareSelfDestroyingSW<
   T extends SWType,
 >(ctx: RsbuildPWAPluginContext<UserStrategy, T>): SelfDestroyingStrategyOptions {
   const options = ctx.resolvedOptions.selfDestroying as SelfDestroyingStrategyOptions
-  const selfDestroying = Array.isArray(options.swDest) ? options.swDest : [options.swDest]
+  const selfDestroying = Array.isArray(options.swDest)
+    ? options.swDest
+    : [options.swDest]
   const internalDevOptions = ctx.dev.options!
   const folder = internalDevOptions.tempFolder
   const assets = internalDevOptions.swAssetsPaths
@@ -132,10 +134,12 @@ async function prepareGenerateSW<
     runtimeCaching: ctx.resolvedOptions.devOptions?.disableRuntimeConfig ? undefined : options.runtimeCaching,
     // we only include navigateFallback: add revision to remove workbox-build warning
     additionalManifestEntries: options.navigateFallback
-      ? [{
-          url: options.navigateFallback,
-          revision: Math.random().toString(32),
-        }]
+      ? [
+          {
+            url: options.navigateFallback,
+            revision: Math.random().toString(32),
+          },
+        ]
       : undefined,
     cleanupOutdatedCaches: true,
     globDirectory,
@@ -163,10 +167,12 @@ async function prepareInjectManifest<
     // prevent build error
     globStrict: false,
     globDirectory,
-    additionalManifestEntries: [{
-      url: ctx.resolvedOptions.devOptions?.navigateFallback || 'index.html',
-      revision: Math.random().toString(32),
-    }],
+    additionalManifestEntries: [
+      {
+        url: ctx.resolvedOptions.devOptions?.navigateFallback || 'index.html',
+        revision: Math.random().toString(32),
+      },
+    ],
     globPatterns,
     swDest: devSWDest,
   }
@@ -191,10 +197,12 @@ async function prepareBuildSW<
     // prevent build error
     globStrict: false,
     globDirectory,
-    additionalManifestEntries: [{
-      url: ctx.resolvedOptions.devOptions?.navigateFallback || 'index.html',
-      revision: Math.random().toString(32),
-    }],
+    additionalManifestEntries: [
+      {
+        url: ctx.resolvedOptions.devOptions?.navigateFallback || 'index.html',
+        revision: Math.random().toString(32),
+      },
+    ],
     globPatterns,
     swDest: devSWDest,
   }

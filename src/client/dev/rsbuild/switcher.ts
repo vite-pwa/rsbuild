@@ -285,7 +285,9 @@ if (typeof window !== 'undefined') {
 
     // 3. Mount content
     const currentType = import.meta.PWA_DEV_CURRENT_SW_TYPE
-    const nextType = currentType === 'classic' ? 'module' : 'classic'
+    const nextType = currentType === 'classic'
+      ? 'module'
+      : 'classic'
 
     button.innerHTML = `
     <div class="icon-container">

@@ -26,7 +26,9 @@ export async function generateVirtualModule(
     internalDevOptions.registerVirtualSWGenerated = true
   }
 
-  const key = `virtual:pwa-register${source === 'register' ? '' : `/${source}`}`
+  const key = `virtual:pwa-register${source === 'register'
+    ? ''
+    : `/${source}`}`
   let generated = virtualModules.get(key)
   if (!generated) {
     const pending: Promise<string> = ctx.customPwaAssetResolver('virtual-register-sw', source).then(

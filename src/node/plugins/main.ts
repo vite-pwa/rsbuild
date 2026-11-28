@@ -1,12 +1,12 @@
 import type { RsbuildPlugin } from '@rsbuild/core'
-import type { VitePWAStrategy } from '@unplugin-pwa/core';
+import type { VitePWAStrategy } from '@unplugin-pwa/core'
+import type { SWType } from '@vite-pwa/workbox-build/types'
 import type { RsbuildPWAPluginContext } from '../rsbuild-context.ts'
 import { preparePWAContextDefaults } from '../helpers.ts'
-import type { SWType } from '@vite-pwa/workbox-build/types';
 
 export function MainPlugin<
   UserStrategy extends VitePWAStrategy,
-  T extends SWType
+  T extends SWType,
 >(ctx: RsbuildPWAPluginContext<UserStrategy, T>): RsbuildPlugin {
   let initialized = false
 
@@ -46,7 +46,7 @@ export function MainPlugin<
         const [clientEnvName] = clientEnv
         const hotServer = server.environments[clientEnvName]?.hot
         if (!hotServer) {
-          return
+          // todo: warm client
         }
       })
     },

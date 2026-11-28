@@ -1,4 +1,3 @@
-import type { NormalizedOutputConfig } from '@rsbuild/core'
 import type { VitePWAStrategy } from '@unplugin-pwa/core'
 import type { SWType } from '@vite-pwa/workbox-build/types'
 import type { RsbuildPWAPluginContext } from './rsbuild-context'

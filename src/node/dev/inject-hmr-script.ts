@@ -4,7 +4,9 @@ export function injectHmrScript(
   html: string,
   base: string,
 ): string {
-  const path = `${base.endsWith('/') ? base : `${base}/`}${DEV_SW_VIRTUAL.slice(1)}`
+  const path = `${base.endsWith('/')
+    ? base
+    : `${base}/`}${DEV_SW_VIRTUAL.slice(1)}`
 
   return html.replace(
     '</body>',
