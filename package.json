@@ -1,5 +1,5 @@
 {
-  "name": "vite-pwa-rsbuild",
+  "name": "@unplugin-pwa/rsbuild",
   "version": "0.0.0",
   "packageManager": "pnpm@12.23.0",
   "description": "Zero-config PWA for Rsbuild",
@@ -94,5 +94,9 @@
     "tsdown": "catalog:build",
     "typescript": "catalog:typescript",
     "vue": "catalog:vue"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
