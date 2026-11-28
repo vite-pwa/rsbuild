@@ -1,5 +1,4 @@
-// import type { NormalizedOutputConfig } from '@rsbuild/core'
-import type { RspackOptionsNormalized } from '@rspack/core'
+import type { NormalizedConfig, RsbuildInstance } from '@rsbuild/core'
 import type { VitePWAOptions, VitePWAStrategy } from '@unplugin-pwa/core'
 import type { ConfigurePWAOptions, PWAPluginContext } from '@unplugin-pwa/core/context-types'
 import type { SWType } from '@vite-pwa/workbox-build/types'
@@ -15,7 +14,7 @@ export type ServiceWorkerAssetNormalizer = (
 
 export type ConfigurePWAOptionsFn = (
   forClient: boolean,
-  config: RspackOptionsNormalized,
+  config: NormalizedConfig,
 ) => ConfigurePWAOptions | undefined | Promise<ConfigurePWAOptions | undefined>
 
 export type RsbuildPWAPluginContext<
@@ -25,7 +24,15 @@ export type RsbuildPWAPluginContext<
   /**
    * The resolved Rsbuild configuration for the client build.
    */
-  rsbuildonfig: RspackOptionsNormalized
+  rsbuildConfig: NormalizedConfig
+  /**
+   * Root path of the Rsbuild project.
+   */
+  rootPath: string
+  /**
+   * Optional Rsbuild API / instance reference if needed.
+   */
+  rsbuildApi?: RsbuildInstance
   /**
    * This hook will be called when configuring the PWA options in the Rsbuild plugin.
    */
@@ -51,6 +58,7 @@ export function createRsbuildPWAContext<
     createPWAContext('rspack', userOptions) as RsbuildPWAPluginContext<UserStrategy, T>,
     {
       rspackConfig: undefined!,
+      rootPath: undefined!,
       envApi,
     },
   )
