@@ -32,6 +32,21 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/node/index.mjs",
+    "./inject-manifest-hook": "./dist/node/inject-manifest-hook.mjs",
+    "./generate-virtual-module": "./dist/node/generate-virtual-module.mjs",
+    "./helpers": "./dist/node/helpers.mjs",
+    "./pwa-assets-resolver": "./dist/node/pwa-assets-resolver.mjs",
+    "./rsbuild-context": "./dist/node/rsbuild-context.mjs",
+    "./config": "./dist/node/config/index.mjs",
+    "./config/types": {
+      "types": "./dist/node/config/types.d.mts"
+    },
+    "./dev/create-hmr-script": "./dist/node/dev/create-hmr-script.mjs",
+    "./dev/default-service-worker-assets-normalizer": "./dist/node/dev/default-service-worker-assets-normalizer.mjs",
+    "./dev/inject-hmr-script": "./dist/node/dev/inject-hmr-script.mjs",
+    "./dev/prepare-register-sw": "./dist/node/dev/prepare-register-sw.mjs",
+    "./dev/prepare-sw-build": "./dist/node/dev/prepare-sw-build.mjs",
+    "./plugins/main": "./dist/node/plugins/main.mjs",
     "./hmr-entry-point": {
       "types": "./hmr-entry-point.d.ts"
     },
@@ -39,6 +54,7 @@
   },
   "types": "dist/node/index.d.mts",
   "files": [
+    "hmr-entry-point.d.ts",
     "dist"
   ],
   "engines": {

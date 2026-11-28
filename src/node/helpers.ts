@@ -183,20 +183,26 @@ export async function preparePWAStrategy<
  * **NOTE**: if the PWA plugin context has `pwaConfigurationLoaded` set to `true`, this function will return immediately.
  *
  * @param forClient The Rsbuild resolved configuration is for client?.
- * @param config The Rsbuild resolved configuration.
+ * @param outputConfig The Rsbuild normalized output configuration.
  * @param ctx The PWA Rsbuild plugin context.
+ * @param rootPath The root path of the Rsbuild project.
  */
 export async function preparePWAContextDefaults<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
 >(
   forClient: boolean,
-  config: NormalizedOutputConfig,
+  outputConfig: NormalizedOutputConfig,
   ctx: RsbuildPWAPluginContext<UserStrategy, T>,
+  rootPath: string = process.cwd(),
 ): Promise<void> {
   if (ctx.externalConfigurationLoader) {
     return
   }
+
+  const publicDir = path.resolve(rootPath, 'public')
+  const rawBase = outputConfig.assetPrefix || '/'
+
   await Promise.all([
     import('@unplugin-pwa/core/config').then(({
       resolvePwaConfiguration,
@@ -204,23 +210,25 @@ export async function preparePWAContextDefaults<
       ctx.consumerOptions,
       {
         isDev: ctx.devEnvironment,
-        root: config.root,
+        root: rootPath,
         isWrongInjectManifest: (swSrc) => {
           const swSrcDir = normalizePath(path.dirname(swSrc))
-          const publicDir = normalizePath(path.resolve(config.root, config.publicDir || 'public'))
+          const normalizedPublicDir = normalizePath(publicDir)
 
-          return !(swSrcDir === publicDir)
+          return !(swSrcDir === normalizedPublicDir)
         },
       },
     )).then(resolvedOptions => (ctx.resolvedOptions = resolvedOptions)),
   ])
+
   ctx.bundler = 'rspack'
   const {
-    base = config.base,
+    base = rawBase,
     scope,
     buildBase,
   } = ctx.resolvedOptions
   const basePath = resolveBasePath(base)
+
   ctx.normalizeDevServiceWorkerId ??= (hook, depType, id) => {
     if (depType === 'sw') {
       return [id.startsWith('/') ? id.slice(1) : id, id]
@@ -233,21 +241,25 @@ export async function preparePWAContextDefaults<
     const assetId = id.startsWith('./') ? id.slice(1) : id
     return [assetId, assetId]
   }
+
   ctx.resolvedOptions.scope = scope || basePath
   ctx.resolvedOptions.base = buildBase ?? basePath
   ctx.resolvedOptions.buildBase = ctx.resolvedOptions.base
   ctx.strategy = ctx.resolvedOptions.strategy!
   ctx.useImportRegister = false
-  ctx.publicDir = config.publicDir
-  let outDir = path.resolve(config.root, config.build.outDir)
-  ctx.outDir = normalizePath(path.relative(process.cwd(), outDir))
-  ctx.base = config.base
-  let immutableAssets = config.build.assetsDir ?? 'assets'
-  let cwd = config.root
+  ctx.publicDir = publicDir
+
+  const resolvedOutDir = path.resolve(rootPath, outputConfig.distPath.root)
+  let outDir = resolvedOutDir
+  ctx.outDir = normalizePath(path.relative(process.cwd(), resolvedOutDir))
+  ctx.base = rawBase
+  let immutableAssets = outputConfig.distPath.assets ?? 'static'
+  let cwd = rootPath
+
   if (ctx.configurePWAOptions) {
     const pwaOptions = await ctx.configurePWAOptions(
       forClient,
-      config,
+      ctx.rsbuildConfig,
     )
     if (pwaOptions) {
       outDir = pwaOptions.outDir
@@ -255,11 +267,13 @@ export async function preparePWAContextDefaults<
       cwd = pwaOptions.cwd
     }
   }
+
   normalizeManifest(ctx)
   await preparePWAStrategy(ctx, cwd, outDir, immutableAssets)
   preparePWAAssetsGenerator(ctx)
-  // todo: review this for self-destroy-sw
+
   if (!ctx.devEnvironment && !ctx.resolvedOptions.disable) {
     prepareSwNames(ctx)
   }
 }
+
