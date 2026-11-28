@@ -62,7 +62,9 @@ ${registerSWCode}
       ctx,
       {
         resolveId(id) {
-          return id === DEV_PWA_REGISTER_NAME || id === DEV_PWA_DUAL_SW_SWITCHER_NAME || id === './hmr.js' ? id : undefined
+          return id === DEV_PWA_REGISTER_NAME || id === DEV_PWA_DUAL_SW_SWITCHER_NAME || id === './hmr.js'
+            ? id
+            : undefined
         },
         async load(id) {
           if (id === DEV_PWA_REGISTER_NAME) {

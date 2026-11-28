@@ -54,8 +54,8 @@
   },
   "types": "dist/node/index.d.mts",
   "files": [
-    "hmr-entry-point.d.ts",
-    "dist"
+    "dist",
+    "hmr-entry-point.d.ts"
   ],
   "engines": {
     "node": ">=22.14.0"

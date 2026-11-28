@@ -6,13 +6,20 @@ export const defaultServiceWorkerAssetsNormalizer: ServiceWorkerAssetNormalizer 
   id,
 ): [normalizedId: string, assetName: string] => {
   if (depType === 'sw') {
-    return [id.startsWith('/') ? id.slice(1) : id, id]
+    return [
+      id.startsWith('/')
+        ? id.slice(1)
+        : id,
+      id,
+    ]
   }
 
   if (hook === 'load') {
     return [id, id]
   }
 
-  const assetId = id.startsWith('./') ? id.slice(1) : id
+  const assetId = id.startsWith('./')
+    ? id.slice(1)
+    : id
   return [assetId, assetId]
 }

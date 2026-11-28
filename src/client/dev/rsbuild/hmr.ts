@@ -29,13 +29,13 @@ const hot = import.meta.webpackHot
 hot?.on(
   import.meta.PWA_DEV_REGISTER_SW_EVENT_NAME,
   ({
-     module,
-     mode,
-     inlinePath,
-     registerPath,
-     scope,
-     swType = 'classic',
-   }: PWADevRegisterSW) => {
+    module,
+    mode,
+    inlinePath,
+    registerPath,
+    scope,
+    swType = 'classic',
+  }: PWADevRegisterSW) => {
     if (mode === 'inline') {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(inlinePath, { scope, type: swType })
@@ -59,9 +59,9 @@ hot?.on(
 hot?.on(
   import.meta.PWA_DEV_PWA_ASSETS_EVENT_NAME,
   ({
-     themeColor,
-     links,
-   }: PWADevAssets) => {
+    themeColor,
+    links,
+  }: PWADevAssets) => {
     if (themeColor) {
       const metaThemeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
       if (metaThemeColor) {

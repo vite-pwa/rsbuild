@@ -20,7 +20,9 @@ export async function createHmrScript<
     ctx,
     {
       resolveId(id) {
-        return id === DEV_PWA_DUAL_SW_SWITCHER_NAME ? id : undefined
+        return id === DEV_PWA_DUAL_SW_SWITCHER_NAME
+          ? id
+          : undefined
       },
       async load(id) {
         return id === DEV_PWA_DUAL_SW_SWITCHER_NAME
