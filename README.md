@@ -10,11 +10,11 @@ Zero-config PWA for Rsbuild
 </h1>
 
 <p align='center'>
-<a href='https://npmx.dev/package/@vite-pwa/rsbuild' target="__blank">
-<img src='https://img.shields.io/npm/v/@vite-pwa/rsbuild?color=33A6B8&label=' alt="NPM version">
+<a href='https://npmx.dev/package/@unplugin-pwa/rsbuild' target="__blank">
+<img src='https://img.shields.io/npm/v/@unplugin-pwa/rsbuild?color=33A6B8&label=' alt="NPM version">
 </a>
-<a href="https://npmx.dev/package/@vite-pwa/rsbuild" target="__blank">
-    <img alt="NPM Downloads" src="https://img.shields.io/npm/dm/@vite-pwa/rsbuild?color=476582&label=">
+<a href="https://npmx.dev/package/@unplugin-pwa/rsbuild" target="__blank">
+    <img alt="NPM Downloads" src="https://img.shields.io/npm/dm/@unplugin-pwa/rsbuild?color=476582&label=">
 </a>
 <a href="https://unplugin-pwa.netlify.app/frameworks/rsbuild" target="__blank">
     <img src="https://img.shields.io/static/v1?label=&message=docs%20%26%20guides&color=2e859c" alt="Docs & Guides">
@@ -56,16 +56,16 @@ Zero-config PWA for Rsbuild
 
 ## 📦 Install
 
-> `@vite-pwa/rsbuild` requires Rsbuild 2.3.4 or above and Node 22.14.0 or above.
+> `@unplugin-pwa/rsbuild` requires Rsbuild 2.3.4 or above and Node 22.14.0 or above.
 
 ```bash
-npm i @vite-pwa/rsbuild -D
+npm i @unplugin-pwa/rsbuild -D
 
 # yarn
-yarn add @vite-pwa/rsbuild -D
+yarn add @unplugin-pwa/rsbuild -D
 
 # pnpm
-pnpm add @vite-pwa/rsbuild -D
+pnpm add @unplugin-pwa/rsbuild -D
 ```
 
 ## 🦄 Usage
