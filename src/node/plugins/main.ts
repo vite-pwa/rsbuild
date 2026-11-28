@@ -8,47 +8,58 @@ export function MainPlugin<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
 >(ctx: RsbuildPWAPluginContext<UserStrategy, T>): RsbuildPlugin {
-  let initialized = false
-
   return {
-    name: 'vite-pwa:rsbuild',
+    name: 'unplugin-pwa:rsbuild:main',
     enforce: 'pre',
     setup(api) {
-      api.modifyEnvironmentConfig(async (config, { name }) => {
-        const target = config.output?.target
-        const isClient = target === undefined || target === 'web'
-        if (!isClient || initialized) {
-          return config
-        }
-        initialized = true
-
+      api.onBeforeCreateCompiler(async () => {
+        // todo: review if this flag is required
+        ctx.hmrRequiresSwitcher = true
         const normalized = api.getNormalizedConfig()
-        const targets = Object.values(normalized.environments).map(e => e.output.target)
-
-        ctx.envApi = targets.includes('web') && targets.includes('node')
+        ctx.resolveEnvironments(normalized.environments)
         ctx.rootPath = api.context.rootPath
         ctx.rsbuildConfig = normalized
 
-        const output = normalized.environments[name]?.output ?? normalized.output
-        await preparePWAContextDefaults(true, output, ctx, ctx.rootPath)
-        return config
-      })
-
-      // todo: move this to another plugin
-      api.onBeforeStartDevServer(({ server, environments }) => {
-        const clientEnv = Object.entries(environments).find(
-          ([, env]) => env.config.output.target === 'web',
-        )
-        if (!clientEnv) {
+        const clientEnvName = ctx.clientEnvName
+        if (!clientEnvName) {
+          // todo: warn, no web environment found
           return
         }
 
-        const [clientEnvName] = clientEnv
+        const output = normalized.environments[clientEnvName].output
+        await preparePWAContextDefaults(true, output, ctx, ctx.rootPath)
+      })
+
+      // todo: move this to another plugin
+      api.onBeforeStartDevServer(({ server }) => {
+        const clientEnvName = ctx.clientEnvName
+        if (!clientEnvName) {
+          return
+        }
+
         const hotServer = server.environments[clientEnvName]?.hot
         if (!hotServer) {
           // todo: warm client
         }
+
+        /* ctx.hooks.hook('service-worker:switched', () => {
+          // type changed: the client must unregister + register + reload
+          // hotServer.send(...) with your custom event
+        })
+        ctx.hooks.hook('service-worker:generated', () => {
+          // same type: just update()/reload
+        }) */
       })
+
+      /* compiler.hooks.watchRun.tap('pwa', async (c) => {
+        const modified = c.modifiedFiles
+        if (!modified)
+          return
+        if ([...modified].some(f => ctx.sources.has(f))) {
+          await ctx.dev.buildSW({ /!* opciones *!/ })
+          // the build itself triggers 'service-worker:generated'
+        }
+      }) */
     },
   }
 }
