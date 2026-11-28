@@ -23,6 +23,7 @@
     "preact",
     "svelte",
     "rsbuild",
+    "rspack",
     "workbox",
     "pwa",
     "vite",
