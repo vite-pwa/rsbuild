@@ -48,6 +48,7 @@ const config: ReturnType<typeof defineConfig> =  defineConfig([{
   deps: {
     neverBundle: [
       '@rsbuild/core',
+      '@rspack/core',
       'rolldown',
       '@rolldown/pluginutils',
       '@unplugin-pwa/core',

@@ -30,13 +30,13 @@
   ],
   "sideEffects": false,
   "exports": {
-    ".": "./dist/index.mjs",
+    ".": "./dist/node/index.mjs",
     "./hmr-entry-point": {
       "types": "./hmr-entry-point.d.ts"
     },
     "./package.json": "./package.json"
   },
-  "types": "dist/index.d.mts",
+  "types": "dist/node/index.d.mts",
   "files": [
     "dist"
   ],
@@ -44,7 +44,12 @@
     "node": ">=22.14.0"
   },
   "scripts": {
-    "build": "tsdown"
+    "build": "tsdown",
+    "lint": "eslint .",
+    "lint:fix": "nr lint --fix",
+    "prepack": "pnpm build",
+    "update:deps": "taze -I",
+    "test:typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "@rsbuild/core": ">= 2.3.4",
