@@ -79,4 +79,4 @@ Check out the type declaration [src/types.ts](https://github.com/vite-pwa/rsbuil
 
 ## 📄 License
 
-[MIT](./LICENSE) License &copy; 2022-PRESENT [Anthony Fu](https://github.com/antfu)
+[MIT](./LICENSE) License &copy; 2026-PRESENT [Anthony Fu](https://github.com/antfu)
