@@ -1,0 +1,83 @@
+{
+  "name": "vite-pwa-rsbuild",
+  "version": "0.0.0",
+  "packageManager": "pnpm@12.23.0",
+  "description": "Zero-config PWA for Rsbuild",
+  "author": "Vite PWA's Team",
+  "maintainers": [
+    "userquin <userquin@gmail.com>",
+    "Nsttt <nestor@nstlopez.com>"
+  ],
+  "license": "MIT",
+  "funding": "https://github.com/sponsors/antfu",
+  "homepage": "https://github.com/vite-pwa/rsbuild#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vite-pwa/rsbuild.git"
+  },
+  "bugs": "https://github.com/vite-pwa/rsbuild/issues",
+  "keywords": [
+    "rsbuild",
+    "workbox",
+    "pwa",
+    "vite",
+    "unplugin-pwa"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "types": "dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "peerDependencies": {
+    "@rsbuild/core": "^2.0.0",
+    "@vite-pwa/assets-generator": "^1.0.0 || ^2.0.0",
+    "magicast": "^0.5.0",
+    "rolldown": "^1.0.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@vite-pwa/assets-generator": {
+      "optional": true
+    },
+    "magicast": {
+      "optional": true
+    },
+    "rolldown": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@unplugin-pwa/core": "catalog:pwa",
+    "@unplugin-pwa/inspector": "catalog:pwa",
+    "@vite-pwa/workbox-build": "catalog:pwa",
+    "@vite-pwa/workbox-swkit": "catalog:pwa",
+    "@vite-pwa/workbox-window": "catalog:pwa"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "catalog:eslint",
+    "@antfu/ni": "catalog:utils",
+    "@arethetypeswrong/core": "catalog:utils",
+    "@playwright/test": "catalog:utils",
+    "@rsbuild/core": "catalog:utils",
+    "@types/node": "catalog:types",
+    "@vite-pwa/assets-generator": "catalog:pwa",
+    "@vitest/coverage-v8": "catalog:test",
+    "@vitest/ui": "catalog:test",
+    "eslint": "catalog:eslint",
+    "eslint-plugin-antfu": "catalog:eslint",
+    "playwright-core": "catalog:utils",
+    "publint": "catalog:utils",
+    "taze": "catalog:utils",
+    "tsdown": "catalog:build",
+    "typescript": "catalog:typescript"
+  }
+}
