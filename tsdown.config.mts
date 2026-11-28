@@ -65,7 +65,7 @@ const config: ReturnType<typeof defineConfig> =  defineConfig([{
   entry: {
     'client/build/*': ['./src/client/build/*.ts'],
     'client/dev/*': ['./src/client/dev/*.ts'],
-    'client/dev/vite/*': ['./src/client/dev/vite/*.ts'],
+    'client/dev/rsbuild/*': ['./src/client/dev/rsbuild/*.ts'],
   },
   platform: 'browser',
   clean: false,

@@ -1,7 +1,7 @@
 import type { RegisterSWOptions } from '@unplugin-pwa/core/types'
 import type { Writable } from 'svelte/store'
 import { writable } from 'svelte/store'
-import { registerSW } from './register'
+import { registerSW } from './register.ts'
 
 export type { RegisterSWOptions }
 

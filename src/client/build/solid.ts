@@ -1,7 +1,7 @@
 import type { RegisterSWOptions } from '@unplugin-pwa/core/types'
 import type { Signal } from 'solid-js'
 import { createSignal } from 'solid-js'
-import { registerSW } from './register'
+import { registerSW } from './register.ts'
 
 export type { RegisterSWOptions }
 

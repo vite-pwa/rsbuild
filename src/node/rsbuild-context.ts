@@ -1,10 +1,11 @@
+// import type { NormalizedOutputConfig } from '@rsbuild/core'
 import type { RspackOptionsNormalized } from '@rspack/core'
 import type { VitePWAOptions, VitePWAStrategy } from '@unplugin-pwa/core'
 import type { ConfigurePWAOptions, PWAPluginContext } from '@unplugin-pwa/core/context-types'
 import type { SWType } from '@vite-pwa/workbox-build/types'
 import { createPWAContext } from '@unplugin-pwa/core/context'
-import { injectManifestSWAtPublicDir } from './inject-manifest-hook'
-import { pwaAssetsResolver } from './pwa-assets-resolver'
+import { injectManifestSWAtPublicDir } from './inject-manifest-hook.ts'
+import { pwaAssetsResolver } from './pwa-assets-resolver.ts'
 
 export type ServiceWorkerAssetNormalizer = (
   hook: 'resolveId' | 'load',
@@ -22,9 +23,9 @@ export type RsbuildPWAPluginContext<
   T extends SWType,
 > = PWAPluginContext<'rspack', UserStrategy, T> & {
   /**
-   * The resolved Rspack configuration for the client build.
+   * The resolved Rsbuild configuration for the client build.
    */
-  rspackConfig: RspackOptionsNormalized
+  rsbuildonfig: RspackOptionsNormalized
   /**
    * This hook will be called when configuring the PWA options in the Rsbuild plugin.
    */

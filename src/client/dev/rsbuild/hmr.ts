@@ -1,4 +1,4 @@
-import './switcher'
+import './switcher.ts'
 
 interface PWADevRegisterSW {
   module: boolean

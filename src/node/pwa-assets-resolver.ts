@@ -1,7 +1,7 @@
 import type { VitePWAStrategy } from '@unplugin-pwa/core'
 import type { CustomPwaAssetResolver } from '@unplugin-pwa/core/context-types'
 import type { SWType } from '@vite-pwa/workbox-build/types'
-import type { RsbuildPWAPluginContext } from './rsbuild-context'
+import type { RsbuildPWAPluginContext } from './rsbuild-context.ts'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -1,6 +1,6 @@
 import type { RegisterSWOptions } from '@unplugin-pwa/core/types'
 import { useEffect, useRef, useState } from 'react'
-import { registerSW } from './register'
+import { registerSW } from './register.ts'
 
 export type { RegisterSWOptions }
 

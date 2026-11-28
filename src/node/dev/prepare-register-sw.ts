@@ -1,4 +1,4 @@
-import type { RsbuildPWAPluginContext } from '../rsbuild-context'
+import type { RsbuildPWAPluginContext } from '../rsbuild-context.ts'
 import { promises as fs } from 'node:fs'
 import { resolve } from 'node:path'
 import { FILE_SW_REGISTER } from '@unplugin-pwa/core/constants'

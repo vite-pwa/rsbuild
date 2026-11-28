@@ -1,3 +1,4 @@
+import type { NormalizedOutputConfig } from '@rsbuild/core'
 import type {
   ResolvedBuildSW,
   ResolvedGenerateSW,
@@ -11,8 +12,7 @@ import type {
   RequiredSWDestPartial,
   SWType,
 } from '@vite-pwa/workbox-build/types'
-import type { ResolvedConfig } from 'vite'
-import type { RsbuildPWAPluginContext } from './rsbuild-context'
+import type { RsbuildPWAPluginContext } from './rsbuild-context.ts'
 import path from 'node:path'
 import process from 'node:process'
 import {
@@ -35,10 +35,10 @@ export function resolveAndValidateBaseUrl(
 ): string {
   if (!disabled && consumerBaseUrl && consumerBaseUrl !== resolvedBase) {
     throw new Error([
-      `\n${errStyle(['red', 'bold'], '[@unplugin-pwa/vite]')} ${errStyle('red', 'WRONG CONFIGURATION:')}`,
+      `\n${errStyle(['red', 'bold'], '[@unplugin-pwa/rsbuild]')} ${errStyle('red', 'WRONG CONFIGURATION:')}`,
       `The ${errStyle('cyan', 'baseUrl')} option in ${errStyle('cyan', strategyName)} (${errStyle('yellow', `'${consumerBaseUrl}'`)}) does not match the resolved base path (${errStyle('yellow', `'${resolvedBase}'`)}).`,
       `To fix this, you can:`,
-      `  - remove ${errStyle('cyan', 'baseUrl')} from your PWA configuration to let Vite handle it automatically, or`,
+      `  - remove ${errStyle('cyan', 'baseUrl')} from your PWA configuration to let Rsbuild handle it automatically, or`,
       `  - ensure both values are identical.\n`,
     ].join('\n'))
   }
@@ -182,16 +182,16 @@ export async function preparePWAStrategy<
  *
  * **NOTE**: if the PWA plugin context has `pwaConfigurationLoaded` set to `true`, this function will return immediately.
  *
- * @param forClient The Vite resolved configuration is for client?.
- * @param config The Vite resolved configuration.
- * @param ctx The PWA Vite plugin context.
+ * @param forClient The Rsbuild resolved configuration is for client?.
+ * @param config The Rsbuild resolved configuration.
+ * @param ctx The PWA Rsbuild plugin context.
  */
 export async function preparePWAContextDefaults<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
 >(
   forClient: boolean,
-  config: ResolvedConfig,
+  config: NormalizedOutputConfig,
   ctx: RsbuildPWAPluginContext<UserStrategy, T>,
 ): Promise<void> {
   if (ctx.externalConfigurationLoader) {

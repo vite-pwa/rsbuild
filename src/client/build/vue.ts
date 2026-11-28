@@ -1,7 +1,7 @@
 import type { RegisterSWOptions } from '@unplugin-pwa/core/types'
 import type { ShallowRef } from 'vue'
 import { shallowRef } from 'vue'
-import { registerSW } from './register'
+import { registerSW } from './register.ts'
 
 export type { RegisterSWOptions }
 

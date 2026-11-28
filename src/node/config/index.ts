@@ -20,13 +20,13 @@ import type { ExternalPWAOptions } from './types.ts'
  * - `pwa.config.mts`
  *
  * You can also define a custom external PWA configuration file using the `path`
- * option in the Vite PWA plugin inline config. Specify a custom working directory using the
+ * option in the Rsbuild PWA plugin inline config. Specify a custom working directory using the
  * `cwd` option if the file is located elsewhere (do not move the file outside
- * your root directory, as Vite won't watch files outside of it).
+ * your root directory, as Rsbuild won't watch files outside of it).
  *
  * By default, the external configuration is preserved as the primary source.
  * You can use the `mergeOptions` inline option (setting it to `true`) to overwrite
- * the external options with the ones defined inline in the Vite plugin.
+ * the external options with the ones defined inline in the Rsbuild plugin.
  *
  * @param config The PWA configuration.
  * @returns The same configuration object passed in.

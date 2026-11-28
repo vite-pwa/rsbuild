@@ -1,6 +1,6 @@
 import type { VitePWAStrategy } from '@unplugin-pwa/core'
 import type { SWType } from '@vite-pwa/workbox-build/types'
-import type { RsbuildPWAPluginContext } from '../rsbuild-context'
+import type { RsbuildPWAPluginContext } from '../rsbuild-context.ts'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,7 @@ export async function createHmrScript<
   const base = path.dirname(fileURLToPath(import.meta.url))
 
   return await buildPwaAsset(
-    await fs.readFile(path.resolve(base, '../../client/dev/vite/hmr.js'), 'utf-8'),
+    await fs.readFile(path.resolve(base, '../../client/dev/rsbuild/hmr.js'), 'utf-8'),
     ctx,
     {
       resolveId(id) {
@@ -24,7 +24,7 @@ export async function createHmrScript<
       },
       async load(id) {
         return id === DEV_PWA_DUAL_SW_SWITCHER_NAME
-          ? await fs.readFile(path.resolve(base, '../../client/dev/vite/switcher.js'), 'utf-8')
+          ? await fs.readFile(path.resolve(base, '../../client/dev/rsbuild/switcher.js'), 'utf-8')
           : undefined
       },
     },

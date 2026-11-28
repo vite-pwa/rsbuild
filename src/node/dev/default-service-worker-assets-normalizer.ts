@@ -1,4 +1,4 @@
-import type { ServiceWorkerAssetNormalizer } from '../rsbuild-context'
+import type { ServiceWorkerAssetNormalizer } from '../rsbuild-context.ts'
 
 export const defaultServiceWorkerAssetsNormalizer: ServiceWorkerAssetNormalizer = (
   hook,
