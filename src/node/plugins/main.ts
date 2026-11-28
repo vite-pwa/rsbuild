@@ -1,10 +1,8 @@
 import type { EnvironmentConfig, RsbuildPlugin } from '@rsbuild/core'
 import type { VitePWAOptions } from '@unplugin-pwa/core'
+import type { RsbuildPWAPluginContext } from '../rsbuild-context.ts'
 import { preparePWAContextDefaults } from '../helpers.ts'
-import {
-  createRsbuildPWAContext,
-  RsbuildPWAPluginContext,
-} from '../rsbuild-context.ts';
+import { createRsbuildPWAContext } from '../rsbuild-context.ts'
 
 function isClientEnvironment(config: EnvironmentConfig): boolean {
   const target = config.output?.target
