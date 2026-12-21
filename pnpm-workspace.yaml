@@ -25,7 +25,7 @@ trustPolicy: no-downgrade
 
 overrides:
   '@types/node': 'catalog:types'
-  sharp: ^0.35.5
+  sharp: ^0.35.6
   why-is-node-running: 'catalog:utils'
 
 allowBuilds:
@@ -35,11 +35,11 @@ allowBuilds:
 
 catalogs:
   build:
-    tsdown: ^0.23.7
+    tsdown: ^0.23.10
   eslint:
     '@antfu/eslint-config': ^10.0.0
-    eslint: ^10.15.0
-    eslint-plugin-antfu: ^3.3.1
+    eslint: ^10.17.0
+    eslint-plugin-antfu: ^3.3.2
   pwa:
     '@unplugin-pwa/core': ^0.0.10
     '@unplugin-pwa/inspector': ^0.0.10
@@ -48,38 +48,38 @@ catalogs:
     '@vite-pwa/workbox-swkit': ^8.0.15
     '@vite-pwa/workbox-window': ^8.0.15
   test:
-    '@vitest/coverage-v8': ^5.1.0
-    '@vitest/ui': ^5.1.0
-    vitest: ^5.1.0
+    '@vitest/coverage-v8': ^5.1.2
+    '@vitest/ui': ^5.1.2
+    vitest: ^5.1.2
   preact:
     preact: ^10.29.8
   react:
-    '@types/react': ^19.3.0
+    '@types/react': ^19.3.3
     react: ^19.3.1
   solid-js:
-    solid-js: 1.9.18
+    solid-js: 1.9.21
   svelte:
-    svelte: ^5.59.2
+    svelte: ^5.61.0
   types:
     '@types/debug': ^4.1.13
-    '@types/node': 24.19.2
+    '@types/node': 24.19.5
   typescript:
     typescript: ~6.0.3
   utils:
     '@antfu/ni': ^25.0.0
     '@arethetypeswrong/core': ^0.18.5
-    '@playwright/test': 1.65.1
-    '@rsbuild/core': ^2.3.5
+    '@playwright/test': 1.66.0
+    '@rsbuild/core': ^2.3.10
     https-localhost: 4.7.2
     magicast: ^0.5.5
-    playwright-core: 1.65.1
+    playwright-core: 1.66.0
     publint: ^0.3.25
-    rolldown: ~1.3.2
+    rolldown: ~1.5.0
     taze: 21.1.0
     why-is-node-running: 3.2.3
   vue:
-    vue: ^3.5.46
-    vue-tsc: ^3.3.14
+    vue: ^3.5.47
+    vue-tsc: ^3.4.1
 
 minimumReleaseAgeExclude:
   - '@rsbuild/core'
