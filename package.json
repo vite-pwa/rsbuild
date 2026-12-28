@@ -1,5 +1,6 @@
 {
   "name": "@unplugin-pwa/rsbuild",
+  "type": "module",
   "version": "0.0.0",
   "packageManager": "pnpm@12.23.0",
   "description": "Zero-config PWA for Rsbuild",
@@ -23,7 +24,6 @@
     "preact",
     "svelte",
     "rsbuild",
-    "rspack",
     "workbox",
     "pwa",
     "vite",

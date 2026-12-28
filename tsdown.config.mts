@@ -51,7 +51,6 @@ const config: ReturnType<typeof defineConfig> = defineConfig([
         '@rsbuild/core',
         '@rspack/core',
         'rolldown',
-        '@rolldown/pluginutils',
         '@unplugin-pwa/core',
         '@vite-pwa/workbox-build',
         '@vite-pwa/workbox-window',
@@ -71,6 +70,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig([
     },
     platform: 'browser',
     clean: false,
+    outExtensions: () => ({ js: '.js' }),
     define: {
       'import.meta.PWA_ESM_FALLBACK_SW': 'import.meta.PWA_ESM_FALLBACK_SW',
       'import.meta.PWA_SW_URL': 'import.meta.PWA_SW_URL',

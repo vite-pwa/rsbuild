@@ -1,3 +1,4 @@
+/// <reference types="@rsbuild/core/types" />
 declare global {
   interface Window {
     setDevPWASwitcherReady: () => void
@@ -6,8 +7,7 @@ declare global {
 
 if (typeof window !== 'undefined') {
   window.setDevPWASwitcherReady = () => {}
-  const hot = import.meta.webpackHot
-  if (hot && import.meta.PWA_ESM_FALLBACK_SW) {
+  if (import.meta.webpackHot && import.meta.PWA_ESM_FALLBACK_SW) {
     // 1. Create the host and attach Shadow DOM to isolate styles
     const host = document.createElement('div')
     host.setAttribute('id', 'vite-pwa-ui-switcher')
@@ -516,7 +516,7 @@ if (typeof window !== 'undefined') {
       // eslint-disable-next-line no-console
       console.log(`[Vite PWA] Switching Service Worker to: ${nextType}...`)
       try {
-        hot.send(import.meta.PWA_DEV_PWA_SWITCHER_EVENT_NAME, { type: nextType })
+        import.meta.webpackHot?.send(import.meta.PWA_DEV_PWA_SWITCHER_EVENT_NAME, { type: nextType })
       }
       catch (err) {
         console.error(`[Vite PWA] Error switching Service Worker to: ${nextType}...`, err)
@@ -551,13 +551,40 @@ if (typeof window !== 'undefined') {
     })
 
     // TODO: ajustar a los eventos HMR de Rsbuild 2.3.4 si difieren de webpackHot
-    hot.on('webpackInvalid', () => {
+    import.meta.webpackHot?.addStatusHandler((status) => {
+      switch (status) {
+        case 'fail':
+          console.error(`[Vite PWA] HMR error:`, status)
+          if (loading) {
+            loading = false
+            button.classList.remove('is-loading')
+          }
+          break
+        case 'dispose':
+          isHMRConnected = false
+          console.warn('[Vite PWA] HMR disconnected / invalidating')
+          break
+        case 'ready':
+          isHMRConnected = true
+          isHMRConnected = true
+          if (loading) {
+            loading = false
+            button.classList.remove('is-loading')
+          }
+          // eslint-disable-next-line no-console
+          console.info('[Vite PWA] HMR connected')
+          break
+      }
+
+      checkConnection()
+    })
+    /* import.meta.webpackHot?.on('webpackInvalid', () => {
       isHMRConnected = false
       console.warn('[Vite PWA] HMR disconnected / invalidating')
       checkConnection()
     })
 
-    hot.on('webpackOk', () => {
+    import.meta.webpackHot?.on('webpackOk', () => {
       isHMRConnected = true
       if (loading) {
         loading = false
@@ -568,14 +595,14 @@ if (typeof window !== 'undefined') {
       checkConnection()
     })
 
-    hot.on('webpackError', (err: unknown) => {
+    import.meta.webpackHot?.on('webpackError', (err: unknown) => {
       console.error(`[Vite PWA] HMR error:`, err)
       if (loading) {
         loading = false
         button.classList.remove('is-loading')
       }
       checkConnection()
-    })
+    }) */
 
     checkConnection()
   }

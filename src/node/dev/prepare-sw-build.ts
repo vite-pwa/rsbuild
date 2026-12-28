@@ -181,8 +181,8 @@ async function prepareInjectManifest<
 async function prepareBuildSW<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
->(ctx: RsbuildPWAPluginContext<UserStrategy, T>): Promise<Partial<BuildSWType<'rspack', T>>> {
-  const options = ctx.resolvedOptions.buildSW as BuildSWType<'rspack', T>
+>(ctx: RsbuildPWAPluginContext<UserStrategy, T>): Promise<Partial<BuildSWType<'rsbuild', T>>> {
+  const options = ctx.resolvedOptions.buildSW as BuildSWType<'rsbuild', T>
 
   const {
     devSWDest,

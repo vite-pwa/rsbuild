@@ -16,6 +16,9 @@ import type { RsbuildPWAPluginContext } from './rsbuild-context.ts'
 import path from 'node:path'
 import process from 'node:process'
 import {
+  prepareSwNamesAndGlobDirectory,
+} from '@unplugin-pwa/core/dev/prepare-sw-names-and-glob-directory'
+import {
   normalizeManifest,
   normalizePath,
   prepareAdditionalManifestEntriesGenerator,
@@ -26,6 +29,105 @@ import {
 } from '@unplugin-pwa/core/helpers'
 import { prepareSwNames } from '@unplugin-pwa/core/prepare-sw-names'
 import { errStyle } from '@vite-pwa/workbox-build/utils/colors'
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function createImmutableAssetsRegex(assetNames: string[]): RegExp | undefined {
+  const normalized = [
+    ...new Set(
+      assetNames
+        .map(name => normalizePath(name).replace(/^\.?\//, ''))
+        .filter(name => name.length > 0 && !name.endsWith('.map')),
+    ),
+  ]
+
+  if (normalized.length === 0)
+    return undefined
+
+  return new RegExp(`^(?:${normalized.map(escapeRegExp).join('|')})$`)
+}
+
+function isInsidePath(parentDir: string, cwd: string, target: string): boolean {
+  const resolvedParent = path.resolve(parentDir)
+  const resolvedTarget = path.resolve(cwd, target)
+  const prefix = resolvedParent.endsWith(path.sep)
+    ? resolvedParent
+    : `${resolvedParent}${path.sep}`
+  return resolvedTarget === resolvedParent || resolvedTarget.startsWith(prefix)
+}
+
+export function applyImmutableAssetsMatching(
+  options: { dontCacheBustURLsMatching?: RegExp, globDirectory?: string },
+  compilation: import('@rspack/core').Compilation,
+  outputPath: string,
+  cwd: string = process.cwd(),
+): void {
+  if ('dontCacheBustURLsMatching' in options && options.dontCacheBustURLsMatching)
+    return
+
+  const normalizedOutput = normalizePath(path.resolve(outputPath))
+  const resolvedGlobDir = options.globDirectory
+    ? normalizePath(path.resolve(cwd, options.globDirectory))
+    : normalizedOutput
+
+  if (resolvedGlobDir !== normalizedOutput)
+    return
+
+  const immutableAssets = compilation
+    .getAssets()
+    .filter(asset => asset.info?.immutable)
+    .map(asset => asset.name)
+
+  const regex = createImmutableAssetsRegex(immutableAssets)
+  if (regex)
+    options.dontCacheBustURLsMatching = regex
+}
+
+export function finalizeRsbuildStrategyOptions<
+  UserStrategy extends VitePWAStrategy,
+  T extends SWType,
+>(
+  ctx: RsbuildPWAPluginContext<UserStrategy, T>,
+  compilation?: import('@rspack/core').Compilation,
+): void {
+  const activeCompilation = compilation ?? ctx.compilation
+  if (!activeCompilation) {
+    return
+  }
+
+  const outputPath = activeCompilation.options?.output?.path
+  if (!outputPath) {
+    return
+  }
+
+  let options: { dontCacheBustURLsMatching?: RegExp, globDirectory?: string } | undefined
+  switch (ctx.strategy) {
+    case 'generate-sw':
+      options = ctx.resolvedOptions.generateSW
+      break
+    case 'build-sw':
+      options = ctx.resolvedOptions.buildSW
+      break
+    case 'inject-manifest':
+      options = ctx.resolvedOptions.injectManifest
+      break
+  }
+
+  if (!options) {
+    return
+  }
+
+  const root = ctx.rootPath || process.cwd()
+
+  applyImmutableAssetsMatching(
+    options,
+    activeCompilation,
+    outputPath,
+    root,
+  )
+}
 
 export function resolveAndValidateBaseUrl(
   consumerBaseUrl: string | undefined,
@@ -45,13 +147,6 @@ export function resolveAndValidateBaseUrl(
   return resolvedBase
 }
 
-/**
- * Configures the PWA strategy at the resolved PWA options.
- * @param ctx The PWA context.
- * @param cwd The current working directory.
- * @param outDir The output directory.
- * @param immutableAssets The immutable assets directory.
- */
 export async function preparePWAStrategy<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
@@ -60,9 +155,11 @@ export async function preparePWAStrategy<
   cwd: string,
   outDir: string,
   immutableAssets: string,
+  optionsOverride?: { applyImmutableFallback?: boolean },
 ): Promise<void> {
   const outputPath = path.resolve(cwd, outDir)
   let options: Partial<BasePartial & OptionalGlobDirectoryPartial & RequiredSWDestPartial> | undefined
+
   switch (ctx.strategy) {
     case 'generate-sw':
       ctx.resolvedOptions.generateSW ??= {} as ResolvedGenerateSW<ExtractStrategy<UserStrategy>, T>
@@ -87,66 +184,45 @@ export async function preparePWAStrategy<
         ctx.resolvedOptions.disable || (ctx.devEnvironment && ctx.consumerOptions.devOptions?.enabled !== true),
       )
       options = ctx.resolvedOptions.buildSW
-      // todo: finish alias, ask sapphi-red
-      // add vite/rolldown aliases
-      /* if (ctx.bundler === 'vite') {
-        const viteOptions = options as import('@vite-pwa/workbox-build/build/vite/types').ServiceWorkerOptions
-        const viteAlias = viteOptions.alias ?? {}
-        Object.assign(
-          options!,
-          { alias: ctx.viteConfig.resolve?.alias ?? {} },
-          { alias: viteAlias },
-        )
-      }
-      else {
-        const rolldownOptions = options as import('@vite-pwa/workbox-build/build/rolldown/types').ServiceWorkerOptions
-        const viteAlias = rolldownOptions.alias ?? {}
-        Object.assign(
-          options!,
-          { alias: ctx.viteConfig.resolve?.alias ?? {} },
-          { alias: viteAlias },
-        )
-      } */
       break
   }
 
   if (options) {
+    const resolvedGlobDir = options.globDirectory
+      ? normalizePath(path.resolve(cwd, options.globDirectory))
+      : normalizePath(outputPath)
+    const usesOutputDir = resolvedGlobDir === normalizePath(outputPath)
+
     Object.assign(options, {
       additionalManifestEntriesGenerator: prepareAdditionalManifestEntriesGenerator(ctx),
+      globDirectory: resolvedGlobDir,
     })
-    Object.assign(options, {
-      globDirectory: options.globDirectory
-        ? normalizePath(path.resolve(options.globDirectory))
-        : normalizePath(outputPath),
-    })
-    if (!('dontCacheBustURLsMatching' in options)) {
-      let assetsOutputDir = normalizePath(path.relative(outputPath, path.resolve(outputPath, immutableAssets)))
-      if (assetsOutputDir.at(-1) !== '/')
-        assetsOutputDir += '/'
 
-      // remove './' prefix from assetsDir
-      Object.assign(options, {
-        dontCacheBustURLsMatching: new RegExp(`^${assetsOutputDir.replace(/^\.*\//, '')}`),
-      })
-    }
-    if (ctx.strategy !== 'generate-sw') {
-      if ('swSrc' in options) {
+    if (optionsOverride?.applyImmutableFallback && usesOutputDir && !('dontCacheBustURLsMatching' in options)) {
+      let assetsOutputDir = normalizePath(path.relative(outputPath, path.resolve(outputPath, immutableAssets)))
+      if (assetsOutputDir && assetsOutputDir !== '.') {
+        if (!assetsOutputDir.endsWith('/'))
+          assetsOutputDir += '/'
+
         Object.assign(options, {
-          swSrc: resolveSWSrc(cwd, options.swSrc as string),
+          dontCacheBustURLsMatching: new RegExp(`^${assetsOutputDir.replace(/^\.*\//, '')}`),
         })
       }
     }
 
-    if (ctx.strategy === 'generate-sw') {
-      if (ctx.resolvedOptions.registerType === 'autoUpdate') {
-        ctx.resolvedOptions.generateSW!.clientsClaim = true
-        ctx.resolvedOptions.generateSW!.skipWaiting = true
-      }
+    if (ctx.strategy !== 'generate-sw' && 'swSrc' in options && options.swSrc) {
+      Object.assign(options, {
+        swSrc: resolveSWSrc(cwd, options.swSrc as string),
+      })
+    }
+
+    if (ctx.strategy === 'generate-sw' && ctx.resolvedOptions.registerType === 'autoUpdate') {
+      ctx.resolvedOptions.generateSW!.clientsClaim = true
+      ctx.resolvedOptions.generateSW!.skipWaiting = true
     }
 
     if ('swDest' in options && options.swDest) {
-      const resolvedSwDest = path.dirname(path.resolve(cwd, options.swDest))
-      if (resolvedSwDest !== outputPath) {
+      if (!isInsidePath(outputPath, cwd, options.swDest)) {
         Object.assign(options, {
           swDest: resolveFrom(outputPath, options.swDest),
         })
@@ -154,7 +230,7 @@ export async function preparePWAStrategy<
     }
     else {
       Object.assign(options, {
-        swDest: resolveFrom(outputPath, options.swDest || 'sw.js'),
+        swDest: resolveFrom(outputPath, 'sw.js'),
       })
     }
   }
@@ -164,31 +240,15 @@ export async function preparePWAStrategy<
       const entries = typeof data.swDest === 'string'
         ? [data.swDest]
         : data.swDest
-      const newDestSW: string[] = []
-      for (const swDest of entries) {
-        const resolvedSwDest = path.dirname(path.resolve(cwd, swDest))
-        if (resolvedSwDest !== outputPath) {
-          newDestSW.push(resolveFrom(outputPath, swDest))
-        }
-        else {
-          newDestSW.push(swDest)
-        }
-      }
-      data.swDest = newDestSW
+      data.swDest = entries.map(swDest =>
+        isInsidePath(outputPath, cwd, swDest)
+          ? swDest
+          : resolveFrom(outputPath, swDest),
+      )
     }
   }
 }
 
-/**
- * Prepares the PWA defaults from main plugin.
- *
- * **NOTE**: if the PWA plugin context has `pwaConfigurationLoaded` set to `true`, this function will return immediately.
- *
- * @param forClient The Rsbuild resolved configuration is for client?.
- * @param outputConfig The Rsbuild normalized output configuration.
- * @param ctx The PWA Rsbuild plugin context.
- * @param rootPath The root path of the Rsbuild project.
- */
 export async function preparePWAContextDefaults<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
@@ -205,30 +265,21 @@ export async function preparePWAContextDefaults<
   const publicDir = path.resolve(rootPath, 'public')
   const rawBase = outputConfig.assetPrefix || '/'
 
-  await Promise.all([
-    import('@unplugin-pwa/core/config').then(({
-      resolvePwaConfiguration,
-    }) => resolvePwaConfiguration<UserStrategy, T>(
-      ctx.consumerOptions,
-      {
-        isDev: ctx.devEnvironment,
-        root: rootPath,
-        isWrongInjectManifest: (swSrc) => {
-          const swSrcDir = normalizePath(path.dirname(swSrc))
-          const normalizedPublicDir = normalizePath(publicDir)
-
-          return !(swSrcDir === normalizedPublicDir)
-        },
+  const { resolvePwaConfiguration } = await import('@unplugin-pwa/core/config')
+  ctx.resolvedOptions = await resolvePwaConfiguration<UserStrategy, T>(
+    ctx.consumerOptions,
+    {
+      isDev: ctx.devEnvironment,
+      root: rootPath,
+      isWrongInjectManifest: (swSrc) => {
+        const swSrcDir = normalizePath(path.dirname(swSrc))
+        const normalizedPublicDir = normalizePath(publicDir)
+        return !(swSrcDir === normalizedPublicDir)
       },
-    )).then(resolvedOptions => (ctx.resolvedOptions = resolvedOptions)),
-  ])
+    },
+  )
 
-  ctx.bundler = 'rspack'
-  const {
-    base = rawBase,
-    scope,
-    buildBase,
-  } = ctx.resolvedOptions
+  const { base = rawBase, scope, buildBase } = ctx.resolvedOptions
   const basePath = resolveBasePath(base)
 
   ctx.normalizeDevServiceWorkerId ??= (hook, depType, id) => {
@@ -240,11 +291,9 @@ export async function preparePWAContextDefaults<
         id,
       ]
     }
-
     if (hook === 'load') {
       return [id, id]
     }
-
     const assetId = id.startsWith('./')
       ? id.slice(1)
       : id
@@ -257,31 +306,33 @@ export async function preparePWAContextDefaults<
   ctx.strategy = ctx.resolvedOptions.strategy!
   ctx.useImportRegister = false
   ctx.publicDir = publicDir
-
-  const resolvedOutDir = path.resolve(rootPath, outputConfig.distPath.root)
-  let outDir = resolvedOutDir
-  ctx.outDir = normalizePath(path.relative(process.cwd(), resolvedOutDir))
   ctx.base = rawBase
+
+  let outDir = path.resolve(rootPath, outputConfig.distPath.root)
   let immutableAssets = outputConfig.distPath.assets ?? 'static'
   let cwd = rootPath
 
   if (ctx.configurePWAOptions) {
-    const pwaOptions = await ctx.configurePWAOptions(
-      forClient,
-      ctx.rsbuildConfig,
-    )
+    const pwaOptions = await ctx.configurePWAOptions(forClient, ctx.rsbuildConfig)
     if (pwaOptions) {
       outDir = pwaOptions.outDir
-      immutableAssets = pwaOptions.immutableAssets
+      immutableAssets = pwaOptions.immutableAssets ?? immutableAssets
       cwd = pwaOptions.cwd
     }
   }
+
+  ctx.outDir = normalizePath(path.relative(process.cwd(), path.resolve(cwd, outDir)))
 
   normalizeManifest(ctx)
   await preparePWAStrategy(ctx, cwd, outDir, immutableAssets)
   preparePWAAssetsGenerator(ctx)
 
-  if (!ctx.devEnvironment && !ctx.resolvedOptions.disable) {
+  if (ctx.devEnvironment) {
+    if (!ctx.resolvedOptions.disable && ctx.resolvedOptions.devOptions?.enabled === true) {
+      await prepareSwNamesAndGlobDirectory(ctx, rootPath)
+    }
+  }
+  else if (!ctx.resolvedOptions.disable) {
     prepareSwNames(ctx)
   }
 }

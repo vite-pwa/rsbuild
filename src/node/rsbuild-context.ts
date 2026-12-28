@@ -2,7 +2,7 @@ import type { NormalizedConfig, NormalizedEnvironmentConfig, RsbuildInstance } f
 import type { VitePWAOptions, VitePWAStrategy } from '@unplugin-pwa/core'
 import type { ConfigurePWAOptions, PWAPluginContext } from '@unplugin-pwa/core/context-types'
 import type { SWType } from '@vite-pwa/workbox-build/types'
-import { createPWAContext } from '@unplugin-pwa/core/context'
+import { createRsbuildPWAContext } from '@unplugin-pwa/core/context'
 import { injectManifestSWAtPublicDir } from './inject-manifest-hook.ts'
 import { pwaAssetsResolver } from './pwa-assets-resolver.ts'
 
@@ -22,7 +22,7 @@ export type ConfigurePWAOptionsFn = (
 export type RsbuildPWAPluginContext<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
-> = PWAPluginContext<'rspack', UserStrategy, T> & {
+> = PWAPluginContext<'rsbuild', UserStrategy, T> & {
   /**
    * Resolves the Rsbuild client environment.
    */
@@ -67,9 +67,10 @@ export type RsbuildPWAPluginContext<
    * Hook called when resolving the service worker in dev mode.
    */
   normalizeDevServiceWorkerId?: ServiceWorkerAssetNormalizer
+  compilation?: import('@rspack/core').Compilation
 }
 
-export function createRsbuildPWAContext<
+export function createPWAContext<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
 >(
@@ -77,13 +78,15 @@ export function createRsbuildPWAContext<
 ): RsbuildPWAPluginContext<UserStrategy, T> {
   let hasServer = false
   const ctx = Object.assign(
-    createPWAContext('rspack', userOptions) as RsbuildPWAPluginContext<UserStrategy, T>,
+    createRsbuildPWAContext(userOptions) as RsbuildPWAPluginContext<UserStrategy, T>,
     {
       rsbuildConfig: undefined!,
       rootPath: undefined!,
       envApi: false,
     },
   )
+
+  ctx.hmrRequiresSwitcher = true
 
   ctx.resolveEnvironments = (environments) => {
     const entries = Object.entries(environments)

@@ -12,9 +12,9 @@ export function MainPlugin<
     name: 'unplugin-pwa:rsbuild:main',
     enforce: 'pre',
     setup(api) {
+      ctx.isPreview = api.context.action === 'preview'
+      ctx.devEnvironment = api.context.action === 'dev'
       api.onBeforeCreateCompiler(async () => {
-        // todo: review if this flag is required
-        ctx.hmrRequiresSwitcher = true
         const normalized = api.getNormalizedConfig()
         ctx.resolveEnvironments(normalized.environments)
         ctx.rootPath = api.context.rootPath
@@ -28,6 +28,8 @@ export function MainPlugin<
 
         const output = normalized.environments[clientEnvName].output
         await preparePWAContextDefaults(true, output, ctx, ctx.rootPath)
+
+        console.log('MainPlugin')
       })
 
       // todo: move this to another plugin
