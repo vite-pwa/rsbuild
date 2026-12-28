@@ -97,7 +97,7 @@ export async function buildPwaAsset<
   )
 }
 
-function createExternalBareImportsPlugin(): RsbuildPlugin {
+function _createExternalBareImportsPlugin(): RsbuildPlugin {
   return {
     name: 'unplugin-pwa:rsbuild:asset-externals',
     setup(api) {
@@ -141,10 +141,13 @@ async function buildPwaAssetWithRsbuild(
   try {
     const instance = await createRsbuild({
       config: {
-        dev: {
-          hmr: isDev,
-        },
-        mode,
+        dev: isDev
+          ? {
+              hmr: true,
+              liveReload: true,
+            }
+          : undefined,
+        mode: isDev ? 'development' : mode,
         logLevel: 'warn',
         server: { publicDir: false },
         output: { cleanDistPath: false },

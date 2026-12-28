@@ -28,8 +28,6 @@ export function MainPlugin<
 
         const output = normalized.environments[clientEnvName].output
         await preparePWAContextDefaults(true, output, ctx, ctx.rootPath)
-
-        console.log('MainPlugin')
       })
 
       // todo: move this to another plugin
