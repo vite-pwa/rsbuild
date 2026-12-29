@@ -6,9 +6,13 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import {
+  DEV_READY_NAME,
+  DEV_REGISTER_SW_NAME,
+  FILE_SW_REGISTER,
   INSPECTOR_BASE_PATH_API,
   INSPECTOR_BASE_PATH_URL,
 } from '@unplugin-pwa/core/constants'
+import { isDualServiceWorker } from '@unplugin-pwa/core/dual-sw-utilities'
 import {
   preparePWAConfigurationData,
   prepareServiceWorkerData,
@@ -16,6 +20,7 @@ import {
 import {
   resolveInspectorDist,
 } from '@unplugin-pwa/core/resolve-inspector-dist'
+import { prepareRegisterSw } from '../dev/prepare-register-sw.ts'
 
 function getMimeType(filePath: string): string {
   if (filePath.endsWith('.map')) {
@@ -93,6 +98,20 @@ export function DevSWMiddlewarePlugin<
           if (!devOptions) {
             return next()
           }
+
+          /* if (`${ctx.base}${FILE_SW_REGISTER}`) {
+            await prepareRegisterSw(ctx)
+            const file = devOptions.swAssetsPaths.get(`${ctx.base}${FILE_SW_REGISTER}`)
+            if (!file) {
+              return next()
+            }
+
+            res.setHeader('Content-Type', 'application/javascript')
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(await fs.readFile(file, 'utf-8'))
+            return
+          } */
+
           const swAssetsPaths = devOptions.swAssetsPaths
           const tempFolder = path.resolve(process.cwd(), devOptions.tempFolder)
 
@@ -130,7 +149,38 @@ export function DevSWMiddlewarePlugin<
             next(err)
           }
         })
+
+        const hotServer = server.environments.web.hot
+        if (!hotServer) {
+          // todo: warm client
+        }
+
+        // pwa ready ping
+        hotServer.on(DEV_READY_NAME, async () => {
+          const { injectRegister, scope, base } = ctx.resolvedOptions
+          if (ctx.useImportRegister || !injectRegister)
+            return
+
+          const mode = injectRegister === 'auto'
+            ? 'script'
+            : injectRegister
+          ctx.resolvedOptions.injectRegister = mode
+          await prepareRegisterSw(ctx)
+
+          hotServer.send('custom', {
+            event: DEV_REGISTER_SW_NAME,
+            data: {
+              module: isDualServiceWorker(ctx),
+              mode,
+              scope,
+              inlinePath: `${base}${ctx.dev.options!.swNames.name}`,
+              registerPath: `${base}${FILE_SW_REGISTER}`,
+              swType: ctx.dev.options!.swType,
+            },
+          })
+        })
       })
+
       /* api.modifyRsbuildConfig((config) => {
         if (ctx.resolvedOptions.disable || ctx.isPreview || !ctx.devEnvironment || !ctx.resolvedOptions.devOptions?.enabled) {
           return config

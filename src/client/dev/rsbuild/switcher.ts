@@ -1,5 +1,7 @@
 /// <reference types="@rsbuild/core/types" />
 declare global {
+  // eslint-disable-next-line vars-on-top
+  var __PWA_DEV_SW_TYPE__: 'classic' | 'module' | undefined
   interface Window {
     setDevPWASwitcherReady: () => void
   }
@@ -284,7 +286,7 @@ if (typeof window !== 'undefined') {
   `
 
     // 3. Mount content
-    const currentType = import.meta.PWA_DEV_CURRENT_SW_TYPE
+    const currentType = globalThis.__PWA_DEV_SW_TYPE__ ?? import.meta.PWA_DEV_CURRENT_SW_TYPE
     const nextType = currentType === 'classic'
       ? 'module'
       : 'classic'

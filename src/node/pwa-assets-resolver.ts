@@ -35,46 +35,17 @@ export function pwaAssetsResolver<
     const hmrPath = path.resolve(devDir, 'hmr.js')
     const switcherPath = path.resolve(devDir, DEV_PWA_DUAL_SW_SWITCHER_NAME)
     const workboxEsmDetector = require.resolve('@vite-pwa/workbox-window/esm-sw-detector')
-    // todo@nestor: there is no way to inject rsbuild hmr
-    // const rsbuildClient = path.resolve(path.dirname(require.resolve('@rsbuild/core')), 'client')
 
     const pwaAlias: Record<string, string> = {
       '@pwa/register': registerPath,
       '@pwa/hmr': hmrPath,
       '@pwa/switcher': switcherPath,
       '@vite-pwa/workbox-window/esm-sw-detector': workboxEsmDetector,
-      // '@rsbuild/core/client': rsbuildClient,
     }
 
     if (asset === 'register-sw') {
-      let code = await fs.readFile(path.resolve(base, `${folder}/registerSW.js`), 'utf-8')
-      if (ctx.devEnvironment && ctx.hmrRequiresSwitcher) {
-        /* code = `import { init } from '@rsbuild/core/client/hmr'
-
-init(
-  '2b6b99e2f215a6b3',
-  {"path":"/rsbuild-hmr","port":"","host":"","overlay":false,"reconnect":100,"logLevel":"info"},
-  "localhost",
-  3000,
-  "/",
-  // dont reload
-  false,
-  true,
-  "info"
-)
-
-import '@pwa/switcher'
-
-${code}
-` */
-        code = `import '@pwa/switcher'
-${code}
-`
-      }
-
-      // console.log('BEFORE: ', code)
-
-      return await buildPwaAsset(code, ctx, pwaAlias)
+      const code = await fs.readFile(path.resolve(base, `${folder}/registerSW.js`), 'utf-8')
+      return await buildPwaAsset(code, ctx, pwaAlias, true)
     }
 
     const virtualPath = ctx.devEnvironment

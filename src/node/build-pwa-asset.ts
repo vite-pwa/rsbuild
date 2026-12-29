@@ -8,17 +8,10 @@ import path from 'node:path'
 import { createRsbuild, rspack } from '@rsbuild/core'
 import { resolveSWNames } from '@vite-pwa/workbox-build/utils/resolve-sw-names'
 
-/**
- * This module will build `registerSW` or any virtual module.
- */
-export async function buildPwaAsset<
+export function resolvePwaDefines<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
->(
-  code: string,
-  ctx: RsbuildPWAPluginContext<UserStrategy, T>,
-  alias?: import('@rsbuild/core').ResolveConfig['alias'],
-): Promise<string> {
+>(ctx: RsbuildPWAPluginContext<UserStrategy, T>): Record<string, string> {
   const { filename = 'sw.js' } = ctx.consumerOptions
   const {
     strategy,
@@ -55,6 +48,40 @@ export async function buildPwaAsset<
     swType = 'module'
   }
 
+  const devEnabled = ctx.resolvedOptions.devOptions?.enabled === true
+  const base = ctx.devEnvironment ? useBase : buildBase
+  return {
+    'import.meta.PWA_ESM_FALLBACK_SW': JSON.stringify(ctx.resolvedOptions.swType === 'classic-and-module'),
+    'import.meta.PWA_SELF_DESTROYING_SW': JSON.stringify(ctx.strategy === 'self-destroy-sw'),
+    'import.meta.PWA_SW_URL': JSON.stringify(`${base}${swDestPath}`),
+    'import.meta.PWA_SW_CLASSIC_URL': JSON.stringify(`${base}${classicSWDestPath}`),
+    'import.meta.PWA_SW_MODULE_URL': JSON.stringify(`${base}${moduleSWDestPath}`),
+    'import.meta.PWA_SW_SCOPE': JSON.stringify(scope),
+    'import.meta.PWA_SW_TYPE': JSON.stringify(swType),
+    'import.meta.PWA_SW_UPDATE_VIA_CACHE': JSON.stringify(updateViaCache),
+    'import.meta.PWA_DEV_SERVER': JSON.stringify(ctx.devEnvironment),
+    // HMR
+    'import.meta.PWA_SW_AUTO_UPDATE': JSON.stringify(ctx.resolvedOptions.registerType === 'autoUpdate'),
+    'import.meta.PWA_DEV_ENABLED': JSON.stringify(devEnabled),
+    'import.meta.PWA_DEV_UI_ENABLED': JSON.stringify(devEnabled && ctx.resolvedOptions.devOptions?.enableUISwitcher === true),
+    'import.meta.PWA_DEV_CURRENT_SW_TYPE': JSON.stringify(ctx.dev.options!.swType),
+  }
+}
+/**
+ * This module will build `registerSW` or any virtual module.
+ */
+export async function buildPwaAsset<
+  UserStrategy extends VitePWAStrategy,
+  T extends SWType,
+>(
+  code: string,
+  ctx: RsbuildPWAPluginContext<UserStrategy, T>,
+  alias?: import('@rsbuild/core').ResolveConfig['alias'],
+  replaceHot?: boolean,
+): Promise<string> {
+  const define = resolvePwaDefines(ctx)
+  const { strategy } = ctx.resolvedOptions
+
   let mode: string | undefined | null
   if (strategy === 'generate-sw') {
     mode = ctx.resolvedOptions.generateSW?.mode
@@ -67,30 +94,18 @@ export async function buildPwaAsset<
   }
 
   const isDevMode = ctx.devEnvironment || mode === 'development'
-  const devEnabled = ctx.resolvedOptions.devOptions?.enabled === true
-  const base = ctx.devEnvironment ? useBase : buildBase
   const rsbuildMode: 'development' | 'production' = isDevMode ? 'development' : 'production'
+
+  define['process.env.NODE_ENV'] = JSON.stringify(isDevMode ? 'development' : 'production')
+
+  if (replaceHot) {
+    define['import.meta.webpackHot'] = JSON.stringify(true)
+  }
 
   return await buildPwaAssetWithRsbuild(
     code,
     rsbuildMode,
-    {
-      'process.env.NODE_ENV': JSON.stringify(isDevMode ? 'development' : 'production'),
-      'import.meta.PWA_ESM_FALLBACK_SW': JSON.stringify(ctx.resolvedOptions.swType === 'classic-and-module'),
-      'import.meta.PWA_SELF_DESTROYING_SW': JSON.stringify(ctx.strategy === 'self-destroy-sw'),
-      'import.meta.PWA_SW_URL': JSON.stringify(`${base}${swDestPath}`),
-      'import.meta.PWA_SW_CLASSIC_URL': JSON.stringify(`${base}${classicSWDestPath}`),
-      'import.meta.PWA_SW_MODULE_URL': JSON.stringify(`${base}${moduleSWDestPath}`),
-      'import.meta.PWA_SW_SCOPE': JSON.stringify(scope),
-      'import.meta.PWA_SW_TYPE': JSON.stringify(swType),
-      'import.meta.PWA_SW_UPDATE_VIA_CACHE': JSON.stringify(updateViaCache),
-      'import.meta.PWA_DEV_SERVER': JSON.stringify(ctx.devEnvironment),
-      // HMR
-      'import.meta.PWA_SW_AUTO_UPDATE': JSON.stringify(ctx.resolvedOptions.registerType === 'autoUpdate'),
-      'import.meta.PWA_DEV_ENABLED': JSON.stringify(devEnabled),
-      'import.meta.PWA_DEV_UI_ENABLED': JSON.stringify(devEnabled && ctx.resolvedOptions.devOptions?.enableUISwitcher === true),
-      'import.meta.PWA_DEV_CURRENT_SW_TYPE': JSON.stringify(ctx.dev.options!.swType),
-    },
+    define,
     ctx.devEnvironment,
     ctx.resolvedOptions.minify!,
     alias,
@@ -143,8 +158,8 @@ async function buildPwaAssetWithRsbuild(
       config: {
         dev: isDev
           ? {
-              hmr: true,
-              liveReload: true,
+              hmr: false,
+              liveReload: false,
             }
           : undefined,
         mode: isDev ? 'development' : mode,

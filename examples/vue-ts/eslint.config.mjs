@@ -16,7 +16,7 @@ export default defineConfigWithVueTs(
     name: 'app/files-to-lint',
     files: ['**/*.{ts,mts,tsx,vue}'],
   },
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/.pwa-virtual/**']),
   { languageOptions: { globals: globals.browser } },
   pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,

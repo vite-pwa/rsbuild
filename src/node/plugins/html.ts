@@ -10,7 +10,7 @@ export function HtmlPlugin<UserStrategy extends VitePWAStrategy, T extends SWTyp
     name: 'unplugin-pwa:rsbuild:html',
     setup(api) {
       api.modifyHTML(async (html, { environment }) => {
-        if (!ctx.isClientEnvironment(environment.name)) {
+        if (!ctx.isClientEnvironment(environment.name) || ctx.devEnvironment) {
           return html
         }
 
