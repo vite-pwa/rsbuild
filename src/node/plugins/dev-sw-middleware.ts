@@ -158,14 +158,15 @@ export function DevSWMiddlewarePlugin<
         // pwa ready ping
         hotServer.on(DEV_READY_NAME, async () => {
           const { injectRegister, scope, base } = ctx.resolvedOptions
-          if (ctx.useImportRegister || !injectRegister)
-            return
-
-          const mode = injectRegister === 'auto'
-            ? 'script'
-            : injectRegister
+          const mode = ctx.useImportRegister || !injectRegister
+            ? undefined
+            : injectRegister === 'auto'
+              ? 'script'
+              : injectRegister
           ctx.resolvedOptions.injectRegister = mode
-          await prepareRegisterSw(ctx)
+          if (mode) {
+            await prepareRegisterSw(ctx)
+          }
 
           hotServer.send('custom', {
             event: DEV_REGISTER_SW_NAME,

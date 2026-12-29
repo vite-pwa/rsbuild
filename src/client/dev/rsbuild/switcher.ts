@@ -1,15 +1,27 @@
 /// <reference types="@rsbuild/core/types" />
 declare global {
-  // eslint-disable-next-line vars-on-top
-  var __PWA_DEV_SW_TYPE__: 'classic' | 'module' | undefined
   interface Window {
     setDevPWASwitcherReady: () => void
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.setDevPWASwitcherReady = () => {}
-  if (import.meta.webpackHot && import.meta.PWA_ESM_FALLBACK_SW) {
+let ready = false
+let onPWAReady: (() => void) | undefined
+let initialized = false
+
+if (!import.meta.env.SSR) {
+  window.setDevPWASwitcherReady = () => {
+    ready = true
+    onPWAReady?.()
+  }
+}
+
+export function initSwitcher(currentType: 'classic' | 'module'): void {
+  if (initialized || !import.meta.PWA_ESM_FALLBACK_SW) {
+    return
+  }
+  initialized = true
+  if (import.meta.webpackHot) {
     // 1. Create the host and attach Shadow DOM to isolate styles
     const host = document.createElement('div')
     host.setAttribute('id', 'vite-pwa-ui-switcher')
@@ -19,13 +31,17 @@ if (typeof window !== 'undefined') {
     button.className = 'pwa-switcher'
 
     let isPWASwitcherReady = false
-    window.setDevPWASwitcherReady = () => {
+    onPWAReady = () => {
       if (!isPWASwitcherReady) {
         isPWASwitcherReady = true
         button.classList.add('ready')
         // eslint-disable-next-line no-console
         console.log(`[Vite PWA] Switcher UI is now ready.`)
       }
+    }
+
+    if (ready) {
+      onPWAReady()
     }
 
     // 2. Setup styles
@@ -286,7 +302,6 @@ if (typeof window !== 'undefined') {
   `
 
     // 3. Mount content
-    const currentType = globalThis.__PWA_DEV_SW_TYPE__ ?? import.meta.PWA_DEV_CURRENT_SW_TYPE
     const nextType = currentType === 'classic'
       ? 'module'
       : 'classic'

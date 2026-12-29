@@ -1,4 +1,4 @@
-import './switcher.ts'
+import { initSwitcher } from './switcher.ts'
 
 interface PWADevRegisterSW {
   module: boolean
@@ -34,6 +34,10 @@ import.meta.webpackHot?.on(
     scope,
     swType = 'classic',
   }: PWADevRegisterSW) => {
+    initSwitcher(swType)
+    if (!mode) {
+      return
+    }
     if (mode === 'inline') {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(inlinePath, { scope, type: swType })

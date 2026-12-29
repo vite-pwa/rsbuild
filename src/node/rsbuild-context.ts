@@ -86,8 +86,6 @@ export function createPWAContext<
     },
   )
 
-  ctx.hmrRequiresSwitcher = true
-
   ctx.resolveEnvironments = (environments) => {
     const entries = Object.entries(environments)
     const client = entries.find(([, env]) => env.output.target === 'web')
