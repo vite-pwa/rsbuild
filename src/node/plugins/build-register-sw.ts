@@ -20,15 +20,20 @@ export function BuildRegisterSWPlugin<
   return {
     name: 'unplugin-pwa:rsbuild:build-register-sw',
     setup(api) {
+      if (api.context.action === 'preview') {
+        return
+      }
+
+      api.onBeforeCreateCompiler(async ({ bundlerConfigs }) => {
+        const client = bundlerConfigs.find(c => c.name === ctx.clientEnvName)
+        if (!client) {
+          return
+        }
+        client.plugins ??= []
+        client.plugins.push(new rspack.DefinePlugin(resolvePwaDefines(ctx)))
+      })
+
       if (api.context.action === 'dev') {
-        api.onBeforeCreateCompiler(async ({ bundlerConfigs }) => {
-          const client = bundlerConfigs.find(c => c.name === ctx.clientEnvName)
-          if (!client) {
-            return
-          }
-          client.plugins ??= []
-          client.plugins.push(new rspack.DefinePlugin(resolvePwaDefines(ctx)))
-        })
         api.modifyEnvironmentConfig(async (config, { mergeEnvironmentConfig }) => {
           if (config.output.target !== 'web') {
             return config
@@ -46,10 +51,7 @@ export function BuildRegisterSWPlugin<
               rspack: {
                 plugins: [
                   new rspack.experiments.VirtualModulesPlugin({
-                    [devEntry]: `
-      import { registerDevSW } from ${JSON.stringify(`${client}hmr.js`)}
-      registerDevSW()
-    `,
+                    [devEntry]: `import { registerDevSW } from ${JSON.stringify(`${client}hmr.js`)}\nregisterDevSW()`,
                   }),
                 ],
               },

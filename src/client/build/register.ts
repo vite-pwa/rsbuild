@@ -1,6 +1,100 @@
-import type { RegisterSWOptions } from '@unplugin-pwa/core/types'
+/// <reference types="@rsbuild/core/types" />
+
+import type { RegisterSWOptions, PWATrustedScriptURL } from '@unplugin-pwa/core/types'
 import type { TrustedScriptURL } from 'trusted-types/lib'
 import { isServiceWorkerModuleSupported } from '@vite-pwa/workbox-window/esm-sw-detector'
+
+interface SWData {
+  useSWType: 'classic' | 'module'
+  useSWURL: string | TrustedScriptURL
+}
+interface SWDevData extends Omit<SWData, 'useSWURL'> {
+  useSWType: 'classic' | 'module'
+  useSWURL: string
+}
+interface ResolveWorkboxData extends SWData {
+  wb: import('@vite-pwa/workbox-window').Workbox | undefined
+}
+
+async function resolveWorkbox(
+  updateViaCache?: ServiceWorkerUpdateViaCache,
+  trustedScriptUrl?: TrustedScriptURL | PWATrustedScriptURL,
+): Promise<ResolveWorkboxData> {
+  const { Workbox }= await import('@vite-pwa/workbox-window')
+  let useSWURL: string | TrustedScriptURL = import.meta.PWA_SW_URL
+  let useSWType = import.meta.PWA_SW_TYPE
+  if (!import.meta.PWA_ESM_FALLBACK_SW) {
+    if (trustedScriptUrl) {
+      if (typeof trustedScriptUrl === 'function') {
+        useSWURL = trustedScriptUrl(useSWType === 'classic', import.meta.PWA_SW_URL)
+      }
+      else {
+        useSWURL = trustedScriptUrl
+      }
+    }
+    return {
+      wb: new Workbox(useSWURL, {
+        scope: import.meta.PWA_SW_SCOPE,
+        type: useSWType,
+        updateViaCache,
+      }),
+      useSWType,
+      useSWURL,
+    }
+  }
+
+  const esmSW = isServiceWorkerModuleSupported()
+  // update entries
+  if (esmSW) {
+    useSWType = 'module'
+    useSWURL = import.meta.PWA_SW_MODULE_URL
+  }
+  else {
+    useSWType = 'classic'
+    useSWURL = import.meta.PWA_SW_CLASSIC_URL
+  }
+  if (import.meta.PWA_DEV_SERVER && import.meta.webpackHot) {
+    if (esmSW) {
+      try {
+        // call endpoint for data
+        const response = await fetch(import.meta.PWA_DEV_SW_INFO_URL)
+        if (response?.status === 200) {
+          const data: SWDevData = await response.json()
+          useSWType = data.useSWType
+          useSWURL = data.useSWURL
+        }
+        else {
+          console.warn(`[VITE PWA] Failed to get service worker information, using ${useSWType}, status:`, response?.status)
+        }
+      }
+      catch (e) {
+        console.error(`[VITE PWA] Failed get service worker information, using ${useSWType}`, e)
+      }
+    }
+    else {
+      console.warn('[VITE PWA] Your browser doesn\'t support module service workers, using classic')
+    }
+  }
+
+  if (trustedScriptUrl) {
+    if (typeof trustedScriptUrl === 'function') {
+      useSWURL = trustedScriptUrl(useSWType === 'classic', useSWURL as string)
+    }
+    else {
+      throw new TypeError('Cannot use fixed TrustedScriptURL at RegisterSWOptions when enabling dual service worker registration (classic and module), use a callback!')
+    }
+  }
+
+  return {
+    wb: new Workbox(useSWURL, {
+      scope: import.meta.PWA_SW_SCOPE,
+      type: useSWType,
+      updateViaCache,
+    }),
+    useSWType,
+    useSWURL,
+  }
+}
 
 export function registerSW(options: RegisterSWOptions = {}): () => Promise<void> {
   const {
@@ -25,56 +119,23 @@ export function registerSW(options: RegisterSWOptions = {}): () => Promise<void>
     }
   }
   let useSWURL: string | TrustedScriptURL = import.meta.PWA_SW_URL
-  let useSWType = import.meta.PWA_SW_TYPE
-
   async function register() {
     if ('serviceWorker' in navigator) {
-      wb = await import('@vite-pwa/workbox-window').then(({ Workbox }) => {
-        if (import.meta.PWA_ESM_FALLBACK_SW) {
-          // By default, vite SW build will use classic and the sw.js will be the ESM version.
-          // We're generating 2 variants: <sw>.js and classic-<sw>.js.
-          const esmSW = isServiceWorkerModuleSupported()
-          // update entries
-          if (esmSW) {
-            useSWType = 'module'
-            useSWURL = import.meta.PWA_SW_MODULE_URL
-          }
-          else {
-            useSWType = 'classic'
-            useSWURL = import.meta.PWA_SW_CLASSIC_URL
-          }
-          if (trustedScriptUrl) {
-            if (typeof trustedScriptUrl === 'function') {
-              useSWURL = trustedScriptUrl(useSWType === 'classic', useSWURL as string)
-            }
-            else {
-              throw new TypeError('Cannot use fixed TrustedScriptURL at RegisterSWOptions when enabling dual service worker registration (classic and module), use a callback!')
-            }
-          }
-        }
-        else {
-          if (trustedScriptUrl) {
-            if (typeof trustedScriptUrl === 'function') {
-              useSWURL = trustedScriptUrl(useSWType === 'classic', import.meta.PWA_SW_URL)
-            }
-            else {
-              useSWURL = trustedScriptUrl
-            }
-          }
-        }
-        return new Workbox(useSWURL, {
-          scope: import.meta.PWA_SW_SCOPE,
-          type: useSWType,
-          updateViaCache,
-        })
-      }).catch((e) => {
+      const result = await resolveWorkbox(updateViaCache, trustedScriptUrl).catch((e) => {
         onRegisterError?.(e)
         return undefined
       })
 
+      if (!result) {
+        return
+      }
+
+      wb = result.wb
       if (!wb) {
         return
       }
+
+      useSWURL = result.useSWURL
 
       sendSkipWaitingMessage = () => {
         // Send a message to the waiting service worker,
@@ -150,6 +211,47 @@ export function registerSW(options: RegisterSWOptions = {}): () => Promise<void>
 
       // register the service worker
       wb.register({ immediate }).then((r) => {
+        if (import.meta.PWA_DEV_SERVER && import.meta.PWA_ESM_FALLBACK_SW) {
+          const enableSwitcher = isServiceWorkerModuleSupported()
+          function activatePWASwitcher(registration: ServiceWorkerRegistration) {
+            if (!enableSwitcher) {
+              console.warn(`[VITE PWA] Service Worker UI switcher has been activated, the browser doesn't support ESM!`)
+              return
+            }
+            if (registration.active) {
+              if (typeof window.setDevPWASwitcherReady === 'function') {
+                window.setDevPWASwitcherReady()
+              }
+              else {
+                setTimeout(() => {
+                  if (typeof window.setDevPWASwitcherReady === 'function') {
+                    window.setDevPWASwitcherReady()
+                  }
+                }, 300)
+              }
+              return
+            }
+
+            const sw = registration.installing || registration.waiting
+            if (sw) {
+              sw.addEventListener('statechange', () => {
+                if (sw.state === 'activated') {
+                  if (typeof window.setDevPWASwitcherReady === 'function') {
+                    window.setDevPWASwitcherReady()
+                  }
+                  else {
+                    setTimeout(() => {
+                      if (typeof window.setDevPWASwitcherReady === 'function') {
+                        window.setDevPWASwitcherReady()
+                      }
+                    }, 300)
+                  }
+                }
+              })
+            }
+          }
+          r && activatePWASwitcher(r)
+        }
         onRegisteredSW?.(useSWURL.toString(), r)
       }).catch((e) => {
         onRegisterError?.(e)

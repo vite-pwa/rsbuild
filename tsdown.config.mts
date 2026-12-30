@@ -80,6 +80,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig([
       'import.meta.PWA_SW_TYPE': 'import.meta.PWA_SW_TYPE',
       'import.meta.PWA_SW_UPDATE_VIA_CACHE': 'import.meta.PWA_SW_UPDATE_VIA_CACHE',
       'import.meta.PWA_DEV_SERVER': 'import.meta.PWA_DEV_SERVER',
+      'import.meta.PWA_DEV_SW_INFO_URL': 'import.meta.PWA_DEV_SW_INFO_URL',
       'import.meta.PWA_SW_AUTO_UPDATE': 'import.meta.PWA_SW_AUTO_UPDATE',
       'import.meta.PWA_DEV_ENABLED': 'import.meta.PWA_DEV_ENABLED',
       'import.meta.PWA_DEV_UI_ENABLED': 'import.meta.PWA_DEV_UI_ENABLED',
@@ -89,6 +90,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig([
       'import.meta.PWA_DEV_READY_EVENT_NAME': JSON.stringify(DEV_READY_NAME),
       'import.meta.PWA_DEV_PWA_SWITCHER_EVENT_NAME': JSON.stringify(DEV_SWITCHER_NAME),
       'import.meta.PWA_DEV_CURRENT_SW_TYPE': 'import.meta.PWA_DEV_CURRENT_SW_TYPE',
+      'import.meta.PWA_DEV_ENABLE_RSBUILD_HOOKS': 'import.meta.PWA_DEV_ENABLE_RSBUILD_HOOKS',
     },
     deps: {
       neverBundle: [

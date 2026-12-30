@@ -7,6 +7,7 @@ import { BuildSWPlugin } from './plugins/build-sw.ts'
 import { DevSWMiddlewarePlugin } from './plugins/dev-sw-middleware.ts'
 import { HtmlPlugin } from './plugins/html.ts'
 import { MainPlugin } from './plugins/main.ts'
+import { VirtualModulesPlugin } from './plugins/virtual-modules.ts'
 import { createPWAContext } from './rsbuild-context.ts'
 
 export function VitePWA<
@@ -26,5 +27,6 @@ export function VitePWA<
     BuildPwaAssetsPlugin(ctx),
     BuildSWPlugin(ctx),
     DevSWMiddlewarePlugin(ctx),
+    VirtualModulesPlugin(ctx),
   ]
 }

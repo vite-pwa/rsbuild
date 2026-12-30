@@ -90,7 +90,8 @@
     "@unplugin-pwa/inspector": "catalog:pwa",
     "@vite-pwa/workbox-build": "catalog:pwa",
     "@vite-pwa/workbox-swkit": "catalog:pwa",
-    "@vite-pwa/workbox-window": "catalog:pwa"
+    "@vite-pwa/workbox-window": "catalog:pwa",
+    "verkit": "catalog:utils"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:eslint",
@@ -109,7 +110,6 @@
     "preact": "catalog:preact",
     "publint": "catalog:utils",
     "react": "catalog:react",
-    "rolldown": "catalog:utils",
     "solid-js": "catalog:solid-js",
     "svelte": "catalog:svelte",
     "taze": "catalog:utils",

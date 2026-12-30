@@ -14,7 +14,14 @@ export function MainPlugin<
     setup(api) {
       ctx.isPreview = api.context.action === 'preview'
       ctx.devEnvironment = api.context.action === 'dev'
+      api.onBeforeBuild(() => {
+        console.log('onBeforeBuild', api.context.action)
+      })
+      api.modifyRsbuildConfig((_config) => {
+        console.log('modifyRsbuildConfig', api.context.action)
+      })
       api.onBeforeCreateCompiler(async () => {
+        console.log('onBeforeCreateCompiler', api.context.action)
         const normalized = api.getNormalizedConfig()
         ctx.resolveEnvironments(normalized.environments)
         ctx.rootPath = api.context.rootPath
@@ -32,7 +39,9 @@ export function MainPlugin<
 
       // todo: move this to another plugin
       api.onBeforeStartDevServer(({ server }) => {
+        console.log('onBeforeStartDevServer')
         const clientEnvName = ctx.clientEnvName
+        console.log('clientEnvName', clientEnvName)
         if (!clientEnvName) {
           return
         }

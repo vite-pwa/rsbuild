@@ -9,6 +9,7 @@ declare global {
     PWA_SW_TYPE: WorkerType
     PWA_SW_UPDATE_VIA_CACHE: ServiceWorkerUpdateViaCache | undefined
     PWA_DEV_SERVER: boolean
+    PWA_DEV_SW_INFO_URL: string
     PWA_SW_AUTO_UPDATE: boolean
     PWA_DEV_ENABLED: boolean
     PWA_DEV_UI_ENABLED: boolean
@@ -18,6 +19,7 @@ declare global {
     PWA_DEV_READY_EVENT_NAME: string
     PWA_DEV_PWA_SWITCHER_EVENT_NAME: string
     PWA_DEV_CURRENT_SW_TYPE: WorkerType
+    PWA_DEV_ENABLE_RSBUILD_HOOKS: boolean
   }
 }
 

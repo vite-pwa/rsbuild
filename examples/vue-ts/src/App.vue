@@ -1,3 +1,13 @@
+<script setup lang="ts">
+import { useRegisterSW } from 'virtual:pwa-register/vue'
+if (!import.meta.env.SSR) {
+  useRegisterSW({
+    onRegisteredSW(url) {
+      console.log('onRegisteredSW', url)
+    },
+  })
+}
+</script>
 <template>
   <div class="content">
     <h1>Rsbuild with Vue</h1>

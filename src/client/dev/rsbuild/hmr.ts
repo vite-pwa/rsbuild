@@ -1,6 +1,6 @@
 import { initSwitcher } from './switcher.ts'
 
-interface PWADevRegisterSW {
+export interface PWADevRegisterSW {
   module: boolean
   mode?: 'inline' | 'script' | 'script-defer'
   inlinePath: string

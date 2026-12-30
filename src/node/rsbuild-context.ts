@@ -24,9 +24,19 @@ export type RsbuildPWAPluginContext<
   T extends SWType,
 > = PWAPluginContext<'rsbuild', UserStrategy, T> & {
   /**
-   * Resolves the Rsbuild client environment.
+   * The name of the client environment, the `resolveEnvironments` will resolve the name searching the environment with target set to `web`.
+   *
+   * Nuxt integration uses `client` .
    */
-  clientEnvName?: string
+  clientEnvName?: keyof Environments
+  /**
+   * The name of the server environment, the `resolveEnvironments` will resolve the name searching the environment with target set to `node`.
+   *
+   * Nuxt integration uses `ssr` .
+   *
+   * @default node
+   */
+  serverEnvName?: keyof Environments
   /**
    * Resolves the Rsbuild environments.
    * @param environments The Rsbuild environments to resolve.
@@ -67,7 +77,16 @@ export type RsbuildPWAPluginContext<
    * Hook called when resolving the service worker in dev mode.
    */
   normalizeDevServiceWorkerId?: ServiceWorkerAssetNormalizer
+  /**
+   * The Rsbuild compilation object, if available.
+   */
   compilation?: import('@rspack/core').Compilation
+  /**
+   * True if the PWA is disabled o dev options not enabled.
+   *
+   * This will emit virtual modules stubs instead of the real modules.
+   */
+  virtualModulesDisabled: boolean
 }
 
 export function createPWAContext<
@@ -83,16 +102,20 @@ export function createPWAContext<
       rsbuildConfig: undefined!,
       rootPath: undefined!,
       envApi: false,
+      clientEnvName: 'web',
+      virtualModulesDisabled: false,
     },
   )
 
   ctx.resolveEnvironments = (environments) => {
     const entries = Object.entries(environments)
     const client = entries.find(([, env]) => env.output.target === 'web')
-    hasServer = entries.some(([, env]) => env.output.target === 'node')
+    const server = entries.find(([, env]) => env.output.target === 'node')
+    hasServer = !!server
 
-    ctx.clientEnvName = client?.[0]
+    ctx.clientEnvName = client?.[0] ?? 'web'
     ctx.clientAndServer = !!client && hasServer
+    ctx.serverEnvName = server?.[0]
   }
 
   ctx.isClientEnvironment = name => ctx.clientEnvName === name

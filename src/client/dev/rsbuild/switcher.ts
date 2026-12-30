@@ -567,59 +567,19 @@ export function initSwitcher(currentType: 'classic' | 'module'): void {
       checkConnection()
     })
 
-    // TODO: ajustar a los eventos HMR de Rsbuild 2.3.4 si difieren de webpackHot
-    import.meta.webpackHot?.addStatusHandler((status) => {
-      switch (status) {
-        case 'fail':
-          console.error(`[Vite PWA] HMR error:`, status)
-          if (loading) {
-            loading = false
-            button.classList.remove('is-loading')
-          }
-          break
-        case 'dispose':
-          isHMRConnected = false
-          console.warn('[Vite PWA] HMR disconnected / invalidating')
-          break
-        case 'ready':
-          isHMRConnected = true
-          isHMRConnected = true
-          if (loading) {
-            loading = false
-            button.classList.remove('is-loading')
-          }
-          // eslint-disable-next-line no-console
-          console.info('[Vite PWA] HMR connected')
-          break
-      }
-
-      checkConnection()
-    })
-    /* import.meta.webpackHot?.on('webpackInvalid', () => {
-      isHMRConnected = false
-      console.warn('[Vite PWA] HMR disconnected / invalidating')
-      checkConnection()
-    })
-
-    import.meta.webpackHot?.on('webpackOk', () => {
-      isHMRConnected = true
-      if (loading) {
-        loading = false
-        button.classList.remove('is-loading')
-      }
-      // eslint-disable-next-line no-console
-      console.info('[Vite PWA] HMR connected')
-      checkConnection()
-    })
-
-    import.meta.webpackHot?.on('webpackError', (err: unknown) => {
-      console.error(`[Vite PWA] HMR error:`, err)
-      if (loading) {
-        loading = false
-        button.classList.remove('is-loading')
-      }
-      checkConnection()
-    }) */
+    if (import.meta.PWA_DEV_ENABLE_RSBUILD_HOOKS) {
+      import.meta.webpackHot.on('rsbuild:ws:connect', () => {
+        isHMRConnected = true
+        // eslint-disable-next-line no-console
+        console.info('[Vite PWA] HMR connected')
+        checkConnection()
+      })
+      import.meta.webpackHot.on('rsbuild:ws:disconnect', () => {
+        isHMRConnected = false
+        console.warn('[Vite PWA] HMR disconnected')
+        checkConnection()
+      })
+    }
 
     checkConnection()
   }

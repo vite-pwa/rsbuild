@@ -9,8 +9,12 @@ export function HtmlPlugin<UserStrategy extends VitePWAStrategy, T extends SWTyp
   return {
     name: 'unplugin-pwa:rsbuild:html',
     setup(api) {
+      if (api.context.action === 'preview') {
+        return
+      }
+
       api.modifyHTML(async (html, { environment }) => {
-        if (!ctx.isClientEnvironment(environment.name) || ctx.devEnvironment) {
+        if (!ctx.isClientEnvironment(environment.name)) {
           return html
         }
 
@@ -21,10 +25,14 @@ export function HtmlPlugin<UserStrategy extends VitePWAStrategy, T extends SWTyp
           tags.push(manifest.toLinkTag())
         }
 
-        const register = await ctx.registerSWData()
-        const script = register?.toScriptTag()
-        if (script) {
-          tags.push(script)
+        // registerSW.js at dev being registered by the hmr client module (ping/pong)
+        // we only need to inject the script at build
+        if (!ctx.devEnvironment) {
+          const register = await ctx.registerSWData()
+          const script = register?.toScriptTag()
+          if (script) {
+            tags.push(script)
+          }
         }
 
         if (!tags.length) {

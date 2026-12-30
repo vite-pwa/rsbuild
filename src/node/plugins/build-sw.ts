@@ -68,6 +68,10 @@ export function BuildSWPlugin<
   return {
     name: 'unplugin-pwa:rsbuild:build-sw',
     setup(api) {
+      if (api.context.action === 'preview') {
+        return
+      }
+
       api.modifyRspackConfig((rspackConfig, { isServer, environment }) => {
         if (isServer || (ctx.clientEnvName && environment.name !== ctx.clientEnvName)) {
           return

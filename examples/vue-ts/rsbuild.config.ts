@@ -1,5 +1,5 @@
 import type { RsbuildConfig } from '@rsbuild/core';
-import { rspack } from '@rsbuild/core';
+// import { rspack } from '@rsbuild/core';
 import { defineConfig } from '@rsbuild/core';
 import { pluginVue } from '@rsbuild/plugin-vue';
 import { VitePWA } from '@unplugin-pwa/rsbuild'
@@ -9,19 +9,23 @@ const config: RsbuildConfig = defineConfig({
   dev: {
     hmr: true,
   },
-  tools: {
+  // output: {
+  //   minify: false,
+  // },
+  /*tools: {
     rspack: {
       plugins: [new rspack.HotModuleReplacementPlugin()],
     },
-  },
+  },*/
   plugins: [
     pluginVue(),
     VitePWA({
+      // disable: true,
       strategies: 'generate-sw',
       registerType: 'autoUpdate',
       // injectRegister: 'inline',
       // swType: 'classic',
-      injectRegister: 'script',
+      // injectRegister: 'script',
       swType: 'classic-and-module',
       manifest: {
         icons: [

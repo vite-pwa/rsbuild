@@ -36,6 +36,10 @@ export function DevSWMiddlewarePlugin<
   return {
     name: 'unplugin-pwa:rsbuild:dev-sw-middleware',
     setup(api) {
+      if (api.context.action === 'preview') {
+        return
+      }
+
       api.onBeforeStartDevServer(async ({ server }) => {
         if (ctx.consumerOptions.disable || ctx.isPreview || !ctx.devEnvironment || !ctx.consumerOptions.devOptions?.enabled) {
           return
@@ -51,41 +55,56 @@ export function DevSWMiddlewarePlugin<
                 dev: true,
               }),
             )
-            // expose always api endpoints
-            server.middlewares.use(INSPECTOR_BASE_PATH_API, async (req, res, next) => {
-              if (!req.url) {
-                return next()
-              }
-
-              if (req.url === '/') {
-                res.setHeader('Content-Type', 'application/json')
-                res.write(JSON.stringify(preparePWAConfigurationData(ctx)))
-                res.end()
-                return
-              }
-
-              if (req.url.startsWith('/mode')) {
-                res.setHeader('Content-Type', 'application/json')
-                res.write(JSON.stringify(
-                  'standalone',
-                  undefined,
-                  2,
-                ))
-                res.end()
-                return
-              }
-
-              if (req.url.startsWith('/sw')) {
-                res.setHeader('Content-Type', 'application/json')
-                res.write(JSON.stringify(prepareServiceWorkerData(ctx)))
-                res.end()
-                return
-              }
-
-              next()
-            })
           }
         }
+
+        // expose always api endpoints
+        server.middlewares.use(INSPECTOR_BASE_PATH_API, async (req, res, next) => {
+          if (!req.url) {
+            return next()
+          }
+
+          if (ctx.consumerOptions.devOptions?.inspector) {
+            if (req.url === '/') {
+              res.setHeader('Content-Type', 'application/json')
+              res.write(JSON.stringify(preparePWAConfigurationData(ctx)))
+              res.end()
+              return
+            }
+
+            if (req.url.startsWith('/mode')) {
+              res.setHeader('Content-Type', 'application/json')
+              res.write(JSON.stringify(
+                'standalone',
+                undefined,
+                2,
+              ))
+              res.end()
+              return
+            }
+
+            if (req.url.startsWith('/sw')) {
+              res.setHeader('Content-Type', 'application/json')
+              res.write(JSON.stringify(prepareServiceWorkerData(ctx)))
+              res.end()
+              return
+            }
+          }
+
+          const devOptions = ctx.dev.options
+          if (devOptions && req.url.startsWith('/dev-sw')) {
+            res.setHeader('Content-Type', 'application/json')
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
+            res.write(JSON.stringify({
+              useSWType: devOptions.swType,
+              useSWURL: `${ctx.resolvedOptions.base}${devOptions.swNames[devOptions.swType]}`,
+            }))
+            res.end()
+            return
+          }
+
+          next()
+        })
 
         // service workers middleware
         server.middlewares.use(async (req, res, next) => {
@@ -98,19 +117,6 @@ export function DevSWMiddlewarePlugin<
           if (!devOptions) {
             return next()
           }
-
-          /* if (`${ctx.base}${FILE_SW_REGISTER}`) {
-            await prepareRegisterSw(ctx)
-            const file = devOptions.swAssetsPaths.get(`${ctx.base}${FILE_SW_REGISTER}`)
-            if (!file) {
-              return next()
-            }
-
-            res.setHeader('Content-Type', 'application/javascript')
-            res.setHeader('Cache-Control', 'no-store')
-            res.end(await fs.readFile(file, 'utf-8'))
-            return
-          } */
 
           const swAssetsPaths = devOptions.swAssetsPaths
           const tempFolder = path.resolve(process.cwd(), devOptions.tempFolder)

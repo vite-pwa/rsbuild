@@ -11,6 +11,10 @@ export function BuildPwaAssetsPlugin<
   return {
     name: 'unplugin-pwa:rsbuild:build-pwa-assets',
     setup(api) {
+      if (api.context.action === 'preview') {
+        return
+      }
+
       api.processAssets(
         { stage: 'additional' },
         async ({ compilation, sources, environment }) => {

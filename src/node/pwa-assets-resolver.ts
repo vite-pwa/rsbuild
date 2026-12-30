@@ -45,7 +45,7 @@ export function pwaAssetsResolver<
 
     if (asset === 'register-sw') {
       const code = await fs.readFile(path.resolve(base, `${folder}/registerSW.js`), 'utf-8')
-      return await buildPwaAsset(code, ctx, pwaAlias, true)
+      return await buildPwaAsset(code, ctx, pwaAlias)
     }
 
     const virtualPath = ctx.devEnvironment

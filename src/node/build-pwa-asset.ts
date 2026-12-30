@@ -1,4 +1,3 @@
-import type { RsbuildPlugin } from '@rsbuild/core'
 import type { VitePWAStrategy } from '@unplugin-pwa/core'
 import type { SWType } from '@vite-pwa/workbox-build/types'
 import type { RsbuildPWAPluginContext } from './rsbuild-context.ts'
@@ -6,7 +5,10 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createRsbuild, rspack } from '@rsbuild/core'
+import { INSPECTOR_BASE_PATH_API } from '@unplugin-pwa/core/constants'
+import { detectRsbuildVersion } from '@vite-pwa/workbox-build/build/rsbuild/utils'
 import { resolveSWNames } from '@vite-pwa/workbox-build/utils/resolve-sw-names'
+import { getMajor, getMinor } from 'verkit'
 
 export function resolvePwaDefines<
   UserStrategy extends VitePWAStrategy,
@@ -50,6 +52,11 @@ export function resolvePwaDefines<
 
   const devEnabled = ctx.resolvedOptions.devOptions?.enabled === true
   const base = ctx.devEnvironment ? useBase : buildBase
+  const version = detectRsbuildVersion()
+  const major = version
+    ? getMajor(version)
+    : 0
+  const rsbuildHooksEnabled = major > 2 || (!!version && major === 2 && getMinor(version) >= 4)
   return {
     'import.meta.PWA_ESM_FALLBACK_SW': JSON.stringify(ctx.resolvedOptions.swType === 'classic-and-module'),
     'import.meta.PWA_SELF_DESTROYING_SW': JSON.stringify(ctx.strategy === 'self-destroy-sw'),
@@ -60,11 +67,13 @@ export function resolvePwaDefines<
     'import.meta.PWA_SW_TYPE': JSON.stringify(swType),
     'import.meta.PWA_SW_UPDATE_VIA_CACHE': JSON.stringify(updateViaCache),
     'import.meta.PWA_DEV_SERVER': JSON.stringify(ctx.devEnvironment),
+    'import.meta.PWA_DEV_SW_INFO_URL': JSON.stringify(`${INSPECTOR_BASE_PATH_API}/dev-sw`),
     // HMR
     'import.meta.PWA_SW_AUTO_UPDATE': JSON.stringify(ctx.resolvedOptions.registerType === 'autoUpdate'),
     'import.meta.PWA_DEV_ENABLED': JSON.stringify(devEnabled),
     'import.meta.PWA_DEV_UI_ENABLED': JSON.stringify(devEnabled && ctx.resolvedOptions.devOptions?.enableUISwitcher === true),
     'import.meta.PWA_DEV_CURRENT_SW_TYPE': JSON.stringify(ctx.dev.options!.swType),
+    'import.meta.PWA_DEV_ENABLE_RSBUILD_HOOKS': JSON.stringify(rsbuildHooksEnabled),
   }
 }
 /**
@@ -77,7 +86,6 @@ export async function buildPwaAsset<
   code: string,
   ctx: RsbuildPWAPluginContext<UserStrategy, T>,
   alias?: import('@rsbuild/core').ResolveConfig['alias'],
-  replaceHot?: boolean,
 ): Promise<string> {
   const define = resolvePwaDefines(ctx)
   const { strategy } = ctx.resolvedOptions
@@ -97,10 +105,7 @@ export async function buildPwaAsset<
   const rsbuildMode: 'development' | 'production' = isDevMode ? 'development' : 'production'
 
   define['process.env.NODE_ENV'] = JSON.stringify(isDevMode ? 'development' : 'production')
-
-  if (replaceHot) {
-    define['import.meta.webpackHot'] = JSON.stringify(true)
-  }
+  define['import.meta.webpackHot'] = JSON.stringify(true)
 
   return await buildPwaAssetWithRsbuild(
     code,
@@ -110,35 +115,6 @@ export async function buildPwaAsset<
     ctx.resolvedOptions.minify!,
     alias,
   )
-}
-
-function _createExternalBareImportsPlugin(): RsbuildPlugin {
-  return {
-    name: 'unplugin-pwa:rsbuild:asset-externals',
-    setup(api) {
-      api.modifyRspackConfig((config) => {
-        config.externals = [
-          ...(Array.isArray(config.externals)
-            ? config.externals
-            : config.externals
-              ? [config.externals]
-              : []),
-          ({ request }, callback) => {
-            if (
-              request
-              && !request.startsWith('.')
-              && !path.isAbsolute(request)
-              && !request.startsWith('@pwa/')
-              && request !== '@vite-pwa/workbox-window/esm-sw-detector'
-            ) {
-              return callback(undefined, `module ${request}`)
-            }
-            callback()
-          },
-        ]
-      })
-    },
-  }
 }
 
 async function buildPwaAssetWithRsbuild(
