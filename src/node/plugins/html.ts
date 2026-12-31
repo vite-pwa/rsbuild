@@ -3,6 +3,13 @@ import type { VitePWAStrategy } from '@unplugin-pwa/core'
 import type { SWType } from '@vite-pwa/workbox-build/types'
 import type { RsbuildPWAPluginContext } from '../rsbuild-context.ts'
 
+/**
+ * Html plugin to register PWA assets:
+ * - injects the web manifest link tag into the HTML head
+ * - injects the registerSW script tag into the HTML head (only at build and when required)
+ * @param ctx
+ * @constructor
+ */
 export function HtmlPlugin<UserStrategy extends VitePWAStrategy, T extends SWType>(
   ctx: RsbuildPWAPluginContext<UserStrategy, T>,
 ): RsbuildPlugin {

@@ -5,10 +5,10 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createRsbuild, rspack } from '@rsbuild/core'
-import { INSPECTOR_BASE_PATH_API } from '@unplugin-pwa/core/constants'
 import { detectRsbuildVersion } from '@vite-pwa/workbox-build/build/rsbuild/utils'
 import { resolveSWNames } from '@vite-pwa/workbox-build/utils/resolve-sw-names'
 import { getMajor, getMinor } from 'verkit'
+import { PWA_SW_INFO_ENDPOINT } from './constants.ts'
 
 export function resolvePwaDefines<
   UserStrategy extends VitePWAStrategy,
@@ -67,7 +67,7 @@ export function resolvePwaDefines<
     'import.meta.PWA_SW_TYPE': JSON.stringify(swType),
     'import.meta.PWA_SW_UPDATE_VIA_CACHE': JSON.stringify(updateViaCache),
     'import.meta.PWA_DEV_SERVER': JSON.stringify(ctx.devEnvironment),
-    'import.meta.PWA_DEV_SW_INFO_URL': JSON.stringify(`${INSPECTOR_BASE_PATH_API}/dev-sw`),
+    'import.meta.PWA_DEV_SW_INFO_URL': JSON.stringify(PWA_SW_INFO_ENDPOINT),
     // HMR
     'import.meta.PWA_SW_AUTO_UPDATE': JSON.stringify(ctx.resolvedOptions.registerType === 'autoUpdate'),
     'import.meta.PWA_DEV_ENABLED': JSON.stringify(devEnabled),

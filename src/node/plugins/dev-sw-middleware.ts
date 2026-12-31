@@ -6,21 +6,17 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import {
-  DEV_READY_NAME,
-  DEV_REGISTER_SW_NAME,
-  FILE_SW_REGISTER,
   INSPECTOR_BASE_PATH_API,
   INSPECTOR_BASE_PATH_URL,
 } from '@unplugin-pwa/core/constants'
-import { isDualServiceWorker } from '@unplugin-pwa/core/dual-sw-utilities'
 import {
   preparePWAConfigurationData,
   prepareServiceWorkerData,
 } from '@unplugin-pwa/core/inspector-utils'
+import { inspectorWithInjectManifestWarning } from '@unplugin-pwa/core/logs'
 import {
   resolveInspectorDist,
 } from '@unplugin-pwa/core/resolve-inspector-dist'
-import { prepareRegisterSw } from '../dev/prepare-register-sw.ts'
 
 function getMimeType(filePath: string): string {
   if (filePath.endsWith('.map')) {
@@ -29,10 +25,37 @@ function getMimeType(filePath: string): string {
   return 'application/javascript; charset=utf-8'
 }
 
+export interface DevSwMiddlewarePluginOptions {
+  /**
+   * Enable inspector middleware for PWA inspector.
+   * @default true
+   */
+  inspector?: boolean
+  /**
+   * Enable middleware for serving service workers.
+   * @default true
+   */
+  serviceWorkers?: boolean
+}
+
+/**
+ * Service worker plugin for Rsbuild to handle service worker assets and middleware during development:
+ * - middleware for serving the service workers
+ * - middleware for the Vite PWA inspector exposed at `/__unplugin_pwa_inspector/` url
+ * @param ctx @param ctx The Rsbuild PWA context containing configuration and state for the PWA context.
+ * @param options Options to configure the plugin behavior.
+ */
 export function DevSWMiddlewarePlugin<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
->(ctx: RsbuildPWAPluginContext<UserStrategy, T>): RsbuildPlugin {
+>(
+  ctx: RsbuildPWAPluginContext<UserStrategy, T>,
+  options: DevSwMiddlewarePluginOptions = {},
+): RsbuildPlugin {
+  const {
+    inspector: registerInspector = true,
+    serviceWorkers: registerServiceWorkers = true,
+  } = options
   return {
     name: 'unplugin-pwa:rsbuild:dev-sw-middleware',
     setup(api) {
@@ -40,13 +63,19 @@ export function DevSWMiddlewarePlugin<
         return
       }
 
+      // NOTE: don't use ctx.resolvedOptions, ctx.resolvedOptions configured at onBeforeCreateCompiler hook, called after onBeforeStartDevServer hook
       api.onBeforeStartDevServer(async ({ server }) => {
-        if (ctx.consumerOptions.disable || ctx.isPreview || !ctx.devEnvironment || !ctx.consumerOptions.devOptions?.enabled) {
-          return
-        }
-        if (ctx.consumerOptions.devOptions?.inspector) {
+        // register inspector middleware even if the PWA is disabled:
+        // - the inspector configuration will have the service worker disabled
+        // - the web manifest will be there
+        if (registerInspector && ctx.consumerOptions.devOptions?.inspector) {
           const inspectorDist = resolveInspectorDist(import.meta.url)
           if (inspectorDist) {
+            // since the SW is "static" there is no way to bypass the navigation fallback,
+            // and so we need to disable it
+            if (ctx.consumerOptions.strategies === 'inject-manifest') {
+              console.warn(inspectorWithInjectManifestWarning)
+            }
             const sirv = await import('sirv').then(m => (m.default ?? m))
             server.middlewares.use(
               INSPECTOR_BASE_PATH_URL,
@@ -55,56 +84,49 @@ export function DevSWMiddlewarePlugin<
                 dev: true,
               }),
             )
+            // expose always api endpoints
+            server.middlewares.use(INSPECTOR_BASE_PATH_API, async (req, res, next) => {
+              if (!req.url) {
+                return next()
+              }
+
+              if (req.url === '/') {
+                res.setHeader('Content-Type', 'application/json')
+                res.write(JSON.stringify(preparePWAConfigurationData(ctx)))
+                res.end()
+                return
+              }
+
+              if (req.url.startsWith('/mode')) {
+                res.setHeader('Content-Type', 'application/json')
+                res.write(JSON.stringify(
+                  'standalone',
+                  undefined,
+                  2,
+                ))
+                res.end()
+                return
+              }
+
+              if (req.url.startsWith('/sw')) {
+                res.setHeader('Content-Type', 'application/json')
+                res.write(JSON.stringify(prepareServiceWorkerData(ctx)))
+                res.end()
+                return
+              }
+
+              next()
+            })
+          }
+          else {
+            // todo: log warning
+
           }
         }
 
-        // expose always api endpoints
-        server.middlewares.use(INSPECTOR_BASE_PATH_API, async (req, res, next) => {
-          if (!req.url) {
-            return next()
-          }
-
-          if (ctx.consumerOptions.devOptions?.inspector) {
-            if (req.url === '/') {
-              res.setHeader('Content-Type', 'application/json')
-              res.write(JSON.stringify(preparePWAConfigurationData(ctx)))
-              res.end()
-              return
-            }
-
-            if (req.url.startsWith('/mode')) {
-              res.setHeader('Content-Type', 'application/json')
-              res.write(JSON.stringify(
-                'standalone',
-                undefined,
-                2,
-              ))
-              res.end()
-              return
-            }
-
-            if (req.url.startsWith('/sw')) {
-              res.setHeader('Content-Type', 'application/json')
-              res.write(JSON.stringify(prepareServiceWorkerData(ctx)))
-              res.end()
-              return
-            }
-          }
-
-          const devOptions = ctx.dev.options
-          if (devOptions && req.url.startsWith('/dev-sw')) {
-            res.setHeader('Content-Type', 'application/json')
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
-            res.write(JSON.stringify({
-              useSWType: devOptions.swType,
-              useSWURL: `${ctx.resolvedOptions.base}${devOptions.swNames[devOptions.swType]}`,
-            }))
-            res.end()
-            return
-          }
-
-          next()
-        })
+        if (!registerServiceWorkers || ctx.consumerOptions.disable || (ctx.devEnvironment && !ctx.consumerOptions.devOptions?.enabled)) {
+          return
+        }
 
         // service workers middleware
         server.middlewares.use(async (req, res, next) => {
@@ -155,103 +177,7 @@ export function DevSWMiddlewarePlugin<
             next(err)
           }
         })
-
-        const hotServer = server.environments.web.hot
-        if (!hotServer) {
-          // todo: warm client
-        }
-
-        // pwa ready ping
-        hotServer.on(DEV_READY_NAME, async () => {
-          const { injectRegister, scope, base } = ctx.resolvedOptions
-          const mode = ctx.useImportRegister || !injectRegister
-            ? undefined
-            : injectRegister === 'auto'
-              ? 'script'
-              : injectRegister
-          ctx.resolvedOptions.injectRegister = mode
-          if (mode) {
-            await prepareRegisterSw(ctx)
-          }
-
-          hotServer.send('custom', {
-            event: DEV_REGISTER_SW_NAME,
-            data: {
-              module: isDualServiceWorker(ctx),
-              mode,
-              scope,
-              inlinePath: `${base}${ctx.dev.options!.swNames.name}`,
-              registerPath: `${base}${FILE_SW_REGISTER}`,
-              swType: ctx.dev.options!.swType,
-            },
-          })
-        })
       })
-
-      /* api.modifyRsbuildConfig((config) => {
-        if (ctx.resolvedOptions.disable || ctx.isPreview || !ctx.devEnvironment || !ctx.resolvedOptions.devOptions?.enabled) {
-          return config
-        }
-
-        const devOptions = ctx.dev.options!
-        const swAssetsPaths = devOptions.swAssetsPaths
-        const tempFolder = path.resolve(process.cwd(), devOptions.tempFolder)
-
-        config.server ??= {}
-        const prevSetup = config.server.setup
-
-        config.server.setup = [
-          ...(Array.isArray(prevSetup)
-            ? prevSetup
-            : prevSetup
-              ? [prevSetup]
-              : []),
-          ({ middlewares }) => {
-            middlewares.unshift(async (req, res, next) => {
-              const rawUrl = req.url
-              if (!rawUrl) {
-                return next()
-              }
-
-              const pathname = rawUrl.split('?')[0]!
-              let filePath = swAssetsPaths.get(pathname)
-
-              if (!filePath && pathname.endsWith('.map')) {
-                const targetPath = swAssetsPaths.get(pathname.slice(0, -4))
-                if (targetPath) {
-                  filePath = `${targetPath}.map`
-                }
-                else {
-                  const candidate = path.resolve(tempFolder, path.basename(pathname))
-                  if (candidate.startsWith(tempFolder)) {
-                    filePath = candidate
-                  }
-                }
-              }
-
-              if (!filePath) {
-                return next()
-              }
-
-              try {
-                const content = await fs.readFile(filePath)
-                res.statusCode = 200
-                res.setHeader('Content-Type', getMimeType(filePath))
-                res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
-                res.end(content)
-              }
-              catch (err: any) {
-                if (err?.code === 'ENOENT') {
-                  return next()
-                }
-                next(err)
-              }
-            })
-          },
-        ]
-
-        return config
-      }) */
     },
   }
 }

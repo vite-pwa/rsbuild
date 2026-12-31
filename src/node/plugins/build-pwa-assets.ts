@@ -18,7 +18,7 @@ export function BuildPwaAssetsPlugin<
       api.processAssets(
         { stage: 'additional' },
         async ({ compilation, sources, environment }) => {
-          if (!ctx.resolvedOptions.manifest || ctx.isPreview || !ctx.isClientEnvironment(environment.name)) {
+          if (!ctx.resolvedOptions.manifest || !ctx.isClientEnvironment(environment.name)) {
             return
           }
 

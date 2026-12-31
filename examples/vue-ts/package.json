@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "vue-tsc && rsbuild build",
+    "build:use-virtual-sw": "vue-tsc && USE_VIRTUAL_SW=true rsbuild build",
     "dev": "rsbuild",
+    "dev:use-virtual-sw": "USE_VIRTUAL_SW=true rsbuild",
     "lint": "eslint .",
     "preview": "rsbuild preview"
   },

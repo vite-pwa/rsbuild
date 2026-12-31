@@ -67,13 +67,18 @@ export function BuildSWPlugin<
 >(ctx: RsbuildPWAPluginContext<UserStrategy, T>): RsbuildPlugin {
   return {
     name: 'unplugin-pwa:rsbuild:build-sw',
+    enforce: 'post',
     setup(api) {
       if (api.context.action === 'preview') {
         return
       }
 
       api.modifyRspackConfig((rspackConfig, { isServer, environment }) => {
-        if (isServer || (ctx.clientEnvName && environment.name !== ctx.clientEnvName)) {
+        if (isServer) {
+          return
+        }
+        const clientEnvName = ctx.isClientEnvironment(environment.name, api.getNormalizedConfig().environments)
+        if (!clientEnvName) {
           return
         }
         rspackConfig.plugins ??= []

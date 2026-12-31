@@ -68,7 +68,7 @@ async function resolveWorkbox(
         }
       }
       catch (e) {
-        console.error(`[VITE PWA] Failed get service worker information, using ${useSWType}`, e)
+        console.error(`[VITE PWA] Failed to get service worker information, using ${useSWType}`, e)
       }
     }
     else {

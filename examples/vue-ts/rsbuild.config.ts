@@ -2,7 +2,8 @@ import type { RsbuildConfig } from '@rsbuild/core';
 // import { rspack } from '@rsbuild/core';
 import { defineConfig } from '@rsbuild/core';
 import { pluginVue } from '@rsbuild/plugin-vue';
-import { VitePWA } from '@unplugin-pwa/rsbuild'
+import { RsbuildPWA } from '@unplugin-pwa/rsbuild'
+import process from 'node:process'
 
 // Docs: https://rsbuild.rs/config/
 const config: RsbuildConfig = defineConfig({
@@ -17,9 +18,14 @@ const config: RsbuildConfig = defineConfig({
       plugins: [new rspack.HotModuleReplacementPlugin()],
     },
   },*/
+  source: {
+    define: {
+      'import.meta.env.PUBLIC_USE_VIRTUAL_SW': JSON.stringify(process.env.USE_VIRTUAL_SW === 'true'),
+    },
+  },
   plugins: [
     pluginVue(),
-    VitePWA({
+    RsbuildPWA({
       // disable: true,
       strategies: 'generate-sw',
       registerType: 'autoUpdate',
@@ -27,6 +33,10 @@ const config: RsbuildConfig = defineConfig({
       // swType: 'classic',
       // injectRegister: 'script',
       swType: 'classic-and-module',
+      generateSW: {
+        sourcemap: true,
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+      },
       manifest: {
         icons: [
           {

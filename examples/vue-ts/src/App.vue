@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { useRegisterSW } from 'virtual:pwa-register/vue'
-if (!import.meta.env.SSR) {
-  useRegisterSW({
-    onRegisteredSW(url) {
-      console.log('onRegisteredSW', url)
-    },
-  })
+if (import.meta.env.PUBLIC_USE_VIRTUAL_SW) {
+  import('virtual:pwa-register/vue').then(({
+    useRegisterSW }) => useRegisterSW({
+        onRegisteredSW(url) {
+          console.log('onRegisteredSW', url)
+        },
+    })
+  )
 }
 </script>
 <template>

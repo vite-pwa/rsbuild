@@ -43,8 +43,9 @@ export function createImmutableAssetsRegex(assetNames: string[]): RegExp | undef
     ),
   ]
 
-  if (normalized.length === 0)
+  if (normalized.length === 0) {
     return undefined
+  }
 
   return new RegExp(`^(?:${normalized.map(escapeRegExp).join('|')})$`)
 }
@@ -64,16 +65,18 @@ export function applyImmutableAssetsMatching(
   outputPath: string,
   cwd: string = process.cwd(),
 ): void {
-  if ('dontCacheBustURLsMatching' in options && options.dontCacheBustURLsMatching)
+  if ('dontCacheBustURLsMatching' in options && options.dontCacheBustURLsMatching) {
     return
+  }
 
   const normalizedOutput = normalizePath(path.resolve(outputPath))
   const resolvedGlobDir = options.globDirectory
     ? normalizePath(path.resolve(cwd, options.globDirectory))
     : normalizedOutput
 
-  if (resolvedGlobDir !== normalizedOutput)
+  if (resolvedGlobDir !== normalizedOutput) {
     return
+  }
 
   const immutableAssets = compilation
     .getAssets()
@@ -249,6 +252,16 @@ export async function preparePWAStrategy<
   }
 }
 
+/**
+ * Prepares the PWA defaults from main plugin.
+ *
+ * **NOTE**: if the PWA plugin context has `pwaConfigurationLoaded` set to `true`, this function will return immediately.
+ *
+ * @param forClient The Rsbuild resolved configuration is for client?.
+ * @param outputConfig The Rsbuild normalized output configuration.
+ * @param ctx The PWA Rsbuild plugin context.
+ * @param rootPath The root path of the Rsbuild project.
+ */
 export async function preparePWAContextDefaults<
   UserStrategy extends VitePWAStrategy,
   T extends SWType,
@@ -262,22 +275,36 @@ export async function preparePWAContextDefaults<
     return
   }
 
-  const publicDir = path.resolve(rootPath, 'public')
-  const rawBase = outputConfig.assetPrefix || '/'
+  ctx.publicDirs = (ctx.rsbuildConfig?.server.publicDir ?? [])
+    .map(dir => normalizePath(dir.name))
+
+  ctx.publicDir = ctx.publicDirs.length > 0
+    ? ctx.publicDirs[0]
+    : path.resolve(rootPath, 'public')
 
   const { resolvePwaConfiguration } = await import('@unplugin-pwa/core/config')
+  if (ctx.consumerOptions.devOptions?.inspector === 'vite-devtools') {
+    ctx.consumerOptions.devOptions.inspector = 'standalone'
+  }
   ctx.resolvedOptions = await resolvePwaConfiguration<UserStrategy, T>(
     ctx.consumerOptions,
     {
       isDev: ctx.devEnvironment,
       root: rootPath,
       isWrongInjectManifest: (swSrc) => {
-        const swSrcDir = normalizePath(path.dirname(swSrc))
-        const normalizedPublicDir = normalizePath(publicDir)
-        return !(swSrcDir === normalizedPublicDir)
+        const swSrcDir = normalizePath(path.dirname(path.resolve(rootPath, swSrc)))
+        return !ctx.publicDirs.includes(swSrcDir)
       },
     },
   )
+
+  const serverBase = ctx.rsbuildConfig?.server.base ?? '/'
+  const { assetPrefix } = outputConfig
+  const isPath = assetPrefix?.startsWith('/') && !assetPrefix.startsWith('//')
+
+  const rawBase = !ctx.devEnvironment && serverBase === '/' && isPath
+    ? assetPrefix
+    : serverBase
 
   const { base = rawBase, scope, buildBase } = ctx.resolvedOptions
   const basePath = resolveBasePath(base)
@@ -305,7 +332,6 @@ export async function preparePWAContextDefaults<
   ctx.resolvedOptions.buildBase = ctx.resolvedOptions.base
   ctx.strategy = ctx.resolvedOptions.strategy!
   ctx.useImportRegister = false
-  ctx.publicDir = publicDir
   ctx.base = rawBase
 
   let outDir = path.resolve(rootPath, outputConfig.distPath.root)

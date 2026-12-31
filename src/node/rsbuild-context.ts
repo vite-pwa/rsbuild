@@ -26,13 +26,13 @@ export type RsbuildPWAPluginContext<
   /**
    * The name of the client environment, the `resolveEnvironments` will resolve the name searching the environment with target set to `web`.
    *
-   * Nuxt integration uses `client` .
+   * Nuxt integration uses `client`.
    */
   clientEnvName?: keyof Environments
   /**
    * The name of the server environment, the `resolveEnvironments` will resolve the name searching the environment with target set to `node`.
    *
-   * Nuxt integration uses `ssr` .
+   * Nuxt integration uses `ssr`.
    *
    * @default node
    */
@@ -45,9 +45,24 @@ export type RsbuildPWAPluginContext<
   /**
    * Check if the current environment name is a client environment.
    * @param name The environment name to check.
+   * @param environments The Rsbuild environments to resolve.
    * @returns True if the environment is a client environment, false otherwise.
    */
-  isClientEnvironment: (name: string) => boolean
+  isClientEnvironment: (name: string, environments?: Environments) => boolean
+  /**
+   * Returns the client environment name, if any, from the provided environments.
+   * @param environments The Rsbuild environments to resolve.
+   * @returns The client environment name, or undefined if not found.
+   */
+  getClientEnvironment: (environments: Environments) => keyof Environments | undefined
+  /**
+   * Check if the provided environment name is a client environment.
+   * Use this from `modifyEnvironmentConfig` hook to check if the current environment is a client environment.
+   * @param name The environment name to check.
+   * @param config The Rsbuild merged environment configuration to resolve.
+   * @returns true if the environment is a client environment, false otherwise.
+   */
+  checkClientEnvironment: (name: string, config: import('@rsbuild/core').MergedEnvironmentConfig) => boolean
   /**
    * Check if the current environment has the node (SSR) configured.
    * @return True if the environment has node configured, false otherwise.
@@ -86,7 +101,11 @@ export type RsbuildPWAPluginContext<
    *
    * This will emit virtual modules stubs instead of the real modules.
    */
-  virtualModulesDisabled: boolean
+  pwaDisabled: boolean
+  /**
+   * The public directories configured in the Rsbuild project.
+   */
+  publicDirs: string[]
 }
 
 export function createPWAContext<
@@ -103,7 +122,8 @@ export function createPWAContext<
       rootPath: undefined!,
       envApi: false,
       clientEnvName: 'web',
-      virtualModulesDisabled: false,
+      pwaDisabled: false,
+      publicDirs: [],
     },
   )
 
@@ -118,7 +138,23 @@ export function createPWAContext<
     ctx.serverEnvName = server?.[0]
   }
 
-  ctx.isClientEnvironment = name => ctx.clientEnvName === name
+  ctx.getClientEnvironment = (environments) => {
+    if (!ctx.clientEnvName) {
+      ctx.resolveEnvironments(environments)
+    }
+    return ctx.clientEnvName
+  }
+  ctx.isClientEnvironment = (name, environments) => {
+    if (environments && !ctx.clientEnvName) {
+      ctx.resolveEnvironments(environments)
+    }
+    return ctx.clientEnvName === name
+  }
+  ctx.checkClientEnvironment = (name, config) => {
+    return ctx.clientEnvName
+      ? name === ctx.clientEnvName
+      : config.output.target === 'web'
+  }
   ctx.hasServerEnvironment = () => hasServer
   ctx.injectManifestSWAtPublicDir = injectManifestSWAtPublicDir(ctx)
   ctx.customPwaAssetResolver = pwaAssetsResolver(ctx)
