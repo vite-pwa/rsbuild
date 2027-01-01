@@ -52,6 +52,7 @@
     "./plugins/html": "./dist/node/plugins/html.mjs",
     "./plugins/main": "./dist/node/plugins/main.mjs",
     "./plugins/register-sw": "./dist/node/plugins/register-sw.mjs",
+    "./plugins/virtual-pwa-assets": "./dist/node/plugins/virtual-pwa-assets.mjs",
     "./pwa-assets-resolver": "./dist/node/pwa-assets-resolver.mjs",
     "./rsbuild-context": "./dist/node/rsbuild-context.mjs",
     "./virtual-pwa-assets-helper": "./dist/node/virtual-pwa-assets-helper.mjs",
