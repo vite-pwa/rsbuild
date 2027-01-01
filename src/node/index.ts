@@ -7,6 +7,7 @@ import { DevSWMiddlewarePlugin } from './plugins/dev-sw-middleware.ts'
 import { HtmlPlugin } from './plugins/html.ts'
 import { MainPlugin } from './plugins/main.ts'
 import { RegisterSWPlugin } from './plugins/register-sw.ts'
+import { VirtualPWAAssetsPlugin } from './plugins/virtual-pwa-assets.ts'
 import { createPWAContext } from './rsbuild-context.ts'
 
 export function RsbuildPWA<
@@ -26,5 +27,6 @@ export function RsbuildPWA<
     BuildSWPlugin(ctx),
     DevSWMiddlewarePlugin(ctx),
     RegisterSWPlugin(ctx),
+    VirtualPWAAssetsPlugin(ctx),
   ]
 }

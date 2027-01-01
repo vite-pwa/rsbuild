@@ -77,6 +77,7 @@ export function BuildSWPlugin<
         if (isServer) {
           return
         }
+        // don't use ctx.clientEnvName here, not yet ready, api.getNormalizedConfig() can be used
         const clientEnvName = ctx.isClientEnvironment(environment.name, api.getNormalizedConfig().environments)
         if (!clientEnvName) {
           return

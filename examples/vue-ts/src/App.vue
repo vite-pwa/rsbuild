@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { pwaInfo } from 'virtual:pwa-info'
+
+console.log(pwaInfo)
+
 if (import.meta.env.PUBLIC_USE_VIRTUAL_SW) {
   import('virtual:pwa-register/vue').then(({
     useRegisterSW }) => useRegisterSW({

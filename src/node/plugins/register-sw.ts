@@ -98,12 +98,12 @@ export function RegisterSWPlugin<
       if (registerDefinePlugin) {
         // expose PWA's define for registerSW.js and virtual:pwa-register modules
         api.onBeforeCreateCompiler(async ({ bundlerConfigs }) => {
-          const client = bundlerConfigs.find(c => c.name === ctx.clientEnvName)
-          if (!client) {
-            return
+          // register PWA defines at all bundler configs, since virtual modules can be used in any environment
+          const define = resolvePwaDefines(ctx)
+          for (const bundlerConfig of bundlerConfigs) {
+            bundlerConfig.plugins ??= []
+            bundlerConfig.plugins.push(new rspack.DefinePlugin(define))
           }
-          client.plugins ??= []
-          client.plugins.push(new rspack.DefinePlugin(resolvePwaDefines(ctx)))
         })
       }
 
@@ -139,7 +139,7 @@ export function RegisterSWPlugin<
         // add SW switcher HMR listener
         api.onBeforeStartDevServer(({ server }) => {
           const clientEnvironment = ctx.getClientEnvironment(api.getNormalizedConfig().environments)
-          const hotServer = clientEnvironment ? server.environments[clientEnvironment].hot : undefined
+          const hotServer = clientEnvironment ? server.environments[clientEnvironment]?.hot : undefined
           if (!hotServer) {
             console.warn([
               `\n${errStyle(['yellow', 'bold'], '[@unplugin-pwa/rsbuild]')} ${errStyle('yellow', 'MISSING HMR CHANNEL:')}`,

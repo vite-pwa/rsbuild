@@ -46,14 +46,15 @@
     "./generate-virtual-module": "./dist/node/generate-virtual-module.mjs",
     "./helpers": "./dist/node/helpers.mjs",
     "./inject-manifest-hook": "./dist/node/inject-manifest-hook.mjs",
-    "./pwa-assets-resolver": "./dist/node/pwa-assets-resolver.mjs",
-    "./rsbuild-context": "./dist/node/rsbuild-context.mjs",
     "./plugins/build-pwa-assets": "./dist/node/plugins/build-pwa-assets.mjs",
     "./plugins/build-sw": "./dist/node/plugins/build-sw.mjs",
     "./plugins/dev-sw-middleware": "./dist/node/plugins/dev-sw-middleware.mjs",
     "./plugins/html": "./dist/node/plugins/html.mjs",
     "./plugins/main": "./dist/node/plugins/main.mjs",
     "./plugins/register-sw": "./dist/node/plugins/register-sw.mjs",
+    "./pwa-assets-resolver": "./dist/node/pwa-assets-resolver.mjs",
+    "./rsbuild-context": "./dist/node/rsbuild-context.mjs",
+    "./virtual-pwa-assets-helper": "./dist/node/virtual-pwa-assets-helper.mjs",
     "./hmr-entry-point": {
       "types": "./hmr-entry-point.d.ts"
     },
