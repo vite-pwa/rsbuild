@@ -1,6 +1,6 @@
-import './switcher.ts'
+import { initSwitcher } from './switcher.ts'
 
-interface PWADevRegisterSW {
+export interface PWADevRegisterSW {
   module: boolean
   mode?: 'inline' | 'script' | 'script-defer'
   inlinePath: string
@@ -24,9 +24,7 @@ interface PWADevAssets {
   }[]
 }
 
-const hot = import.meta.webpackHot
-
-hot?.on(
+import.meta.webpackHot?.on(
   import.meta.PWA_DEV_REGISTER_SW_EVENT_NAME,
   ({
     module,
@@ -36,6 +34,10 @@ hot?.on(
     scope,
     swType = 'classic',
   }: PWADevRegisterSW) => {
+    initSwitcher(swType)
+    if (!mode) {
+      return
+    }
     if (mode === 'inline') {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(inlinePath, { scope, type: swType })
@@ -56,7 +58,7 @@ hot?.on(
   },
 )
 
-hot?.on(
+import.meta.webpackHot?.on(
   import.meta.PWA_DEV_PWA_ASSETS_EVENT_NAME,
   ({
     themeColor,
@@ -113,7 +115,7 @@ hot?.on(
 
 export function registerDevSW(): void {
   try {
-    hot?.send(import.meta.PWA_DEV_READY_EVENT_NAME)
+    import.meta.webpackHot?.send(import.meta.PWA_DEV_READY_EVENT_NAME)
   }
   catch (e) {
     console.error(`unable to send ${import.meta.PWA_DEV_READY_EVENT_NAME} message to register service worker in dev mode!`, e)

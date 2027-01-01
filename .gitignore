@@ -61,3 +61,6 @@ Temporary Items
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# pwa temp folders
+**/.pwa-virtual/

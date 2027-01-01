@@ -1,13 +1,27 @@
+/// <reference types="@rsbuild/core/types" />
 declare global {
   interface Window {
     setDevPWASwitcherReady: () => void
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.setDevPWASwitcherReady = () => {}
-  const hot = import.meta.webpackHot
-  if (hot && import.meta.PWA_ESM_FALLBACK_SW) {
+let ready = false
+let onPWAReady: (() => void) | undefined
+let initialized = false
+
+if (!import.meta.env.SSR) {
+  window.setDevPWASwitcherReady = () => {
+    ready = true
+    onPWAReady?.()
+  }
+}
+
+export function initSwitcher(currentType: 'classic' | 'module'): void {
+  if (initialized || !import.meta.PWA_ESM_FALLBACK_SW) {
+    return
+  }
+  initialized = true
+  if (import.meta.webpackHot) {
     // 1. Create the host and attach Shadow DOM to isolate styles
     const host = document.createElement('div')
     host.setAttribute('id', 'vite-pwa-ui-switcher')
@@ -17,13 +31,17 @@ if (typeof window !== 'undefined') {
     button.className = 'pwa-switcher'
 
     let isPWASwitcherReady = false
-    window.setDevPWASwitcherReady = () => {
+    onPWAReady = () => {
       if (!isPWASwitcherReady) {
         isPWASwitcherReady = true
         button.classList.add('ready')
         // eslint-disable-next-line no-console
         console.log(`[Vite PWA] Switcher UI is now ready.`)
       }
+    }
+
+    if (ready) {
+      onPWAReady()
     }
 
     // 2. Setup styles
@@ -284,7 +302,6 @@ if (typeof window !== 'undefined') {
   `
 
     // 3. Mount content
-    const currentType = import.meta.PWA_DEV_CURRENT_SW_TYPE
     const nextType = currentType === 'classic'
       ? 'module'
       : 'classic'
@@ -516,7 +533,7 @@ if (typeof window !== 'undefined') {
       // eslint-disable-next-line no-console
       console.log(`[Vite PWA] Switching Service Worker to: ${nextType}...`)
       try {
-        hot.send(import.meta.PWA_DEV_PWA_SWITCHER_EVENT_NAME, { type: nextType })
+        import.meta.webpackHot?.send(import.meta.PWA_DEV_PWA_SWITCHER_EVENT_NAME, { type: nextType })
       }
       catch (err) {
         console.error(`[Vite PWA] Error switching Service Worker to: ${nextType}...`, err)
@@ -550,32 +567,19 @@ if (typeof window !== 'undefined') {
       checkConnection()
     })
 
-    // TODO: ajustar a los eventos HMR de Rsbuild 2.3.4 si difieren de webpackHot
-    hot.on('webpackInvalid', () => {
-      isHMRConnected = false
-      console.warn('[Vite PWA] HMR disconnected / invalidating')
-      checkConnection()
-    })
-
-    hot.on('webpackOk', () => {
-      isHMRConnected = true
-      if (loading) {
-        loading = false
-        button.classList.remove('is-loading')
-      }
-      // eslint-disable-next-line no-console
-      console.info('[Vite PWA] HMR connected')
-      checkConnection()
-    })
-
-    hot.on('webpackError', (err: unknown) => {
-      console.error(`[Vite PWA] HMR error:`, err)
-      if (loading) {
-        loading = false
-        button.classList.remove('is-loading')
-      }
-      checkConnection()
-    })
+    if (import.meta.PWA_DEV_ENABLE_RSBUILD_HOOKS) {
+      import.meta.webpackHot.on('rsbuild:ws:connect', () => {
+        isHMRConnected = true
+        // eslint-disable-next-line no-console
+        console.info('[Vite PWA] HMR connected')
+        checkConnection()
+      })
+      import.meta.webpackHot.on('rsbuild:ws:disconnect', () => {
+        isHMRConnected = false
+        console.warn('[Vite PWA] HMR disconnected')
+        checkConnection()
+      })
+    }
 
     checkConnection()
   }

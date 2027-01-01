@@ -21,8 +21,9 @@ export async function generateVirtualModule(
   const virtualModules = internalDevOptions.virtualModules
   if (!internalDevOptions.registerVirtualSWGenerated) {
     virtualModules.clear()
-    for (const id of VIRTUAL_MODULES)
+    for (const id of VIRTUAL_MODULES) {
       swAssetsPaths.delete(id)
+    }
     internalDevOptions.registerVirtualSWGenerated = true
   }
 
@@ -33,13 +34,15 @@ export async function generateVirtualModule(
   if (!generated) {
     const pending: Promise<string> = ctx.customPwaAssetResolver('virtual-register-sw', source).then(
       (code) => {
-        if (virtualModules.get(key) === pending)
+        if (virtualModules.get(key) === pending) {
           swAssetsPaths.set(key, code)
+        }
         return code
       },
       (error) => {
-        if (virtualModules.get(key) === pending)
+        if (virtualModules.get(key) === pending) {
           virtualModules.delete(key)
+        }
         throw error
       },
     )

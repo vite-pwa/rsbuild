@@ -1,5 +1,7 @@
 autoInstallPeers: true
 
+blockExoticSubdeps: false
+
 catalogMode: prefer
 
 dedupePeers: true
@@ -20,8 +22,8 @@ strictPeerDependencies: false
 
 trustPolicy: no-downgrade
 
-#packages:
-#  - examples/**
+packages:
+  - examples/**
 
 overrides:
   '@types/node': 'catalog:types'
@@ -40,13 +42,14 @@ catalogs:
     '@antfu/eslint-config': ^10.0.0
     eslint: ^10.17.0
     eslint-plugin-antfu: ^3.3.2
+    typescript-eslint: ^8.71.2
   pwa:
-    '@unplugin-pwa/core': ^0.0.10
-    '@unplugin-pwa/inspector': ^0.0.10
+    '@unplugin-pwa/core': https://pkg.pr.new/@unplugin-pwa/core@ec3f643
+    '@unplugin-pwa/inspector': https://pkg.pr.new/@unplugin-pwa/inspector@ec3f643
     '@vite-pwa/assets-generator': ^2.0.0
-    '@vite-pwa/workbox-build': ^8.0.15
-    '@vite-pwa/workbox-swkit': ^8.0.15
-    '@vite-pwa/workbox-window': ^8.0.15
+    '@vite-pwa/workbox-build': https://pkg.pr.new/@vite-pwa/workbox-build@374964d
+    '@vite-pwa/workbox-swkit': https://pkg.pr.new/@vite-pwa/workbox-swkit@374964d
+    '@vite-pwa/workbox-window': https://pkg.pr.new/@vite-pwa/workbox-window@374964d
   test:
     '@vitest/coverage-v8': ^5.1.2
     '@vitest/ui': ^5.1.2
@@ -69,15 +72,19 @@ catalogs:
     '@antfu/ni': ^25.0.0
     '@arethetypeswrong/core': ^0.18.5
     '@playwright/test': 1.66.1
-    '@rsbuild/core': ^2.3.10
+    '@rsbuild/core': ^2.4.0
+    globals: ^17.13.0
     https-localhost: 4.7.2
     magicast: ^0.5.5
     playwright-core: 1.66.1
     publint: ^0.3.25
-    rolldown: ~1.5.1
     taze: 21.1.0
+    verkit: ^0.5.0
     why-is-node-running: 3.2.3
   vue:
+    '@rsbuild/plugin-vue': ^2.0.1
+    '@vue/eslint-config-typescript': ^14.9.0
+    eslint-plugin-vue: ^10.11.1
     vue: ^3.5.48
     vue-tsc: ^3.4.4
 
@@ -88,6 +95,22 @@ minimumReleaseAgeExclude:
   - '@vite-pwa/workbox-build'
   - '@vite-pwa/workbox-swkit'
   - '@vite-pwa/workbox-window'
+  - '@rspack/binding-darwin-arm64@2.4.0'
+  - '@rspack/binding-darwin-x64@2.4.0'
+  - '@rspack/binding-linux-arm64-gnu@2.4.0'
+  - '@rspack/binding-linux-arm64-musl@2.4.0'
+  - '@rspack/binding-linux-ppc64-gnu@2.4.0'
+  - '@rspack/binding-linux-riscv64-gnu@2.4.0'
+  - '@rspack/binding-linux-riscv64-musl@2.4.0'
+  - '@rspack/binding-linux-s390x-gnu@2.4.0'
+  - '@rspack/binding-linux-x64-gnu@2.4.0'
+  - '@rspack/binding-linux-x64-musl@2.4.0'
+  - '@rspack/binding-wasm32-wasi@2.4.0'
+  - '@rspack/binding-win32-arm64-msvc@2.4.0'
+  - '@rspack/binding-win32-ia32-msvc@2.4.0'
+  - '@rspack/binding-win32-x64-msvc@2.4.0'
+  - '@rspack/binding@2.4.0'
+  - '@rspack/core@2.4.0'
 
 supportedArchitectures:
   os:

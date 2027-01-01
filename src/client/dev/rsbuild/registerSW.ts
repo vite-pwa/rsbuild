@@ -1,3 +1,4 @@
+/// <reference types="@rsbuild/core/types" />
 import { isServiceWorkerModuleSupported } from '@vite-pwa/workbox-window/esm-sw-detector'
 
 if ('serviceWorker' in navigator) {
